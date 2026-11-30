@@ -4,9 +4,13 @@
  * confirmar ("onConfirmar") o cancelar ("onCancelar"), evitando clics accidentales
  * antes de cambiar estados en reservas, establecimientos, empleados o servicios.
  */
+//Configura una ventana de confirmación genérica lista para recibir
+//  cualquier título, mensaje y acciones.
 function ConfirmModal({ mostrar, titulo, mensaje, onConfirmar, onCancelar }) {
   if (!mostrar) return null;
 
+  //dibuja una ventana emergente (un cuadro en el centro de la pantalla)
+  //  para pedirle confirmación al usuario antes de hacer algo importante
   return (
     <>
       <div className="modal-backdrop fade show"></div>
