@@ -189,3 +189,71 @@ SELECT s.servicio, s.precio, e.nom_empleado, e.ape_empleado, es.nom_est
 FROM servicio s
 INNER JOIN empleado e ON s.id_empleado = e.id_empleado
 INNER JOIN establecimiento es ON e.id_establecimiento = es.id_establecimiento;
+
+-- Modificar el teléfono de un establecimiento
+UPDATE establecimiento
+SET tel = '3115556677'
+WHERE id_establecimiento = 1;
+
+-- Modificar la dirección de un establecimiento
+UPDATE establecimiento
+SET direccion = 'Calle 120'
+WHERE id_establecimiento = 1;
+
+-- Modificar el precio de un servicio
+UPDATE servicio
+SET precio = 25000
+WHERE id_servicio = 1;
+
+-- Modificar el estado de una reserva
+UPDATE reserva
+SET est_res = 'confirmada'
+WHERE id_reserva = 1;
+
+-- Modificar el horario de un empleado
+UPDATE horarios
+SET hora_inicio = '09:00:00', hora_fin = '18:00:00'
+WHERE id_horario = 1;
+
+-- Modificar el teléfono de un cliente
+UPDATE cliente
+SET tel_cli = '3155556677'
+WHERE id_cliente = 1;
+
+-- Modificar el correo de un cliente
+UPDATE cliente
+SET cor_cli = 'nuevo_correo@gmail.com'
+WHERE id_cliente = 1;
+
+-- Modificar el nombre de un empleado
+UPDATE empleado
+SET nom_empleado = 'Carlos'
+WHERE id_empleado = 1;
+
+-- Eliminar un cliente
+DELETE FROM cliente
+WHERE id_cliente = 11;
+
+-- Eliminar un empleado
+DELETE FROM empleado
+WHERE id_empleado = 4;
+
+-- Eliminar un servicio
+DELETE FROM servicio
+WHERE id_servicio = 16;
+
+-- Eliminar una reserva
+DELETE FROM reserva
+WHERE id_reserva = 11;
+
+-- Eliminar un horario
+DELETE FROM horarios
+WHERE id_horario = 12;
+
+-- Eliminar un establecimiento
+DELETE FROM establecimiento
+WHERE id_establecimiento = 4;
+
+-- Eliminar una categoría de establecimiento
+DELETE FROM categoria_establecimiento
+WHERE id_categoria = 4;
