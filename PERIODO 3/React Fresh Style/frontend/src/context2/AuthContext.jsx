@@ -1,88 +1,102 @@
 /**
- * Barra lateral de navegación basada en Bootstrap para Fresh Style.
- * Renderiza el menú de secciones según el rol activo ("cliente", "empleado" o "admin")
- * y la ruta actual ("rutaActiva"), permitiendo cambiar de vista dentro de la aplicación
- * y resaltar la opción seleccionada sin incluir carrito de compras.
+ * Contexto global de autenticación: permite que cualquier componente
+ * sepa si hay un usuario logueado, cuál es su rol o perfil (cliente,
+ * empleado, administrador) y cerrar sesión sin pasar props a mano.
  */
+import { createContext, useContext, useEffect, useState } from "react";
+import { mockUsuarios } from "../data/mockUsuarios";
+import { mockClientes } from "../data/mockClientes";
+import { mockEmpleados } from "../data/mockEmpleados";
 
-// Define el componente Sidebar, recibe el rol, la ruta activa y la función para navegar
-function Sidebar({ rol = 'cliente', rutaActiva = '/', onNavigate }) {
-  // Normaliza el rol a minúsculas para que no falle si viene "Cliente" o "ADMIN"
-  const rolNormalizado = String(rol || 'cliente').toLowerCase();
+//  Creamos el contexto
+const AuthContext = createContext(null);
 
-  // Objeto que guarda los menús que verá cada rol
-  const menusPorRol = {
-    // Menú que ve el cliente
-    cliente: [
-      { ruta: '/', etiqueta: 'Inicio' }, // Opción para ir al inicio
-      { ruta: '/explorar', etiqueta: 'Establecimientos' }, // Opción para ver establecimientos
-      { ruta: '/agendar', etiqueta: 'Agendar cita' }, // Opción para agendar una cita
-      { ruta: '/mis-reservas', etiqueta: 'Mis reservas' }, // Opción para ver sus reservas
-    ],
-    // Menú que ve el empleado
-    empleado: [
-      { ruta: '/agenda', etiqueta: 'Mi agenda' }, // Opción para ver su agenda de citas
-      { ruta: '/mis-horarios', etiqueta: 'Mis horarios' }, // Opción para ver/editar sus horarios
-      { ruta: '/mis-servicios', etiqueta: 'Mis servicios' }, // Opción para ver sus servicios
-    ],
-    // Menú que ve el admin
-    admin: [
-      { ruta: '/admin', etiqueta: 'Resumen negocio' }, // Opción para ver el resumen del negocio
-      { ruta: '/admin/establecimientos', etiqueta: 'Establecimientos' }, // Opción para gestionar establecimientos
-      { ruta: '/admin/empleados', etiqueta: 'Empleados y horarios' }, // Opción para gestionar empleados y horarios
-      { ruta: '/admin/servicios', etiqueta: 'Servicios' }, // Opción para gestionar servicios
-      { ruta: '/admin/reservas', etiqueta: 'Reservas' }, // Opción para gestionar reservas
-      { ruta: '/admin/usuarios', etiqueta: 'Usuarios' }, // Opción para gestionar usuarios
-    ],
-  };
+// Busca el perfil relacionado según el rol en la tabla `usuarios`
+function buscarPerfil(usuario) {
+  if (!usuario) return null;
 
-  // Elige el menú según el rol, si el rol no existe usa el de cliente por defecto
-  const opciones = menusPorRol[rolNormalizado] || menusPorRol.cliente;
+  if (usuario.rol === "cliente") {
+    return mockClientes.find((c) => c.usuariosid_usuario === usuario.id_usuario) || null;
+  }
 
-  // Función que se ejecuta al hacer clic en una opción del menú
-  const manejarClic = (e, ruta) => {
-    e.preventDefault(); // Evita que el navegador recargue la página al hacer clic
-    onNavigate?.(ruta); // Llama a la función para cambiar de vista, si existe
-  };
+  if (usuario.rol === "empleado") {
+    return mockEmpleados.find((e) => e.usuariosid_usuario === usuario.id_usuario) || null;
+  }
 
-  // Lo que se muestra en pantalla (el HTML del sidebar)
-  return (
-    // Contenedor lateral: fondo claro, borde derecho, espacio interno, alto completo y ancho mínimo de 220px
-    <aside className="bg-light border-end p-3 h-100" style={{ minWidth: '220px' }}>
-      {/* Encabezado del sidebar con margen abajo y línea divisoria */}
-      <div className="mb-3 pb-2 border-bottom">
-        {/* Muestra el nombre de la app y el rol actual en mayúsculas y color café */}
-        <span className="text-uppercase fw-bold small" style={{ color: '#8B6F4E' }}>
-          Fresh Style · {rolNormalizado} {/* Muestra "Fresh Style · cliente" por ejemplo */}
-        </span>
-      </div>
-
-      {/* Lista vertical de opciones del menú con estilo de Bootstrap */}
-      <ul className="nav nav-pills flex-column gap-1">
-        {/* Recorre cada opción del menú para crear un botón/enlace */}
-        {opciones.map((item) => {
-          // Revisa si esta opción es la que está activa actualmente
-          const activa = rutaActiva === item.ruta;
-          // Devuelve un elemento de lista por cada opción
-          return (
-            // Elemento de la lista, key única para que React lo identifique
-            <li className="nav-item" key={item.ruta}>
-              {/* Enlace de la opción */}
-              <a
-                href={#${item.ruta}} // Pone la ruta en el href, ej: #/agendar
-                onClick={(e) => manejarClic(e, item.ruta)} // Al hacer clic llama a manejarClic con esa ruta
-                className={nav-link ${activa ? 'active text-white' : 'text-dark'}} // Si está activa se pone blanca, si no negra
-                style={activa ? { backgroundColor: '#8B6F4E' } : undefined} // Si está activa le pone fondo café, si no sin estilo
-              >
-                {item.etiqueta} {/* Muestra el texto de la opción, ej: "Inicio" */}
-              </a>
-            </li>
-          );
-        })}
-      </ul>
-    </aside>
-  );
+  return null; // Si es administrador o no tiene perfil extra
 }
 
-// Exporta el componente para poder usarlo en otros archivos
-export default Sidebar;
+//  Proveedor que envuelve la app
+export function AuthProvider({ children }) {
+  const [usuario, setUsuario] = useState(null);
+  const [perfil, setPerfil] = useState(null);
+  const [cargando, setCargando] = useState(true);
+
+  // Al iniciar la app (o recargar con F5), recupera la sesión guardada
+  useEffect(() => {
+    const usuarioGuardado = localStorage.getItem("usuario");
+    const tokenGuardado = localStorage.getItem("token");
+
+    if (usuarioGuardado && tokenGuardado) {
+      const parsed = JSON.parse(usuarioGuardado);
+      setUsuario(parsed);
+      setPerfil(buscarPerfil(parsed));
+    }
+
+    setCargando(false);
+  }, []);
+
+  // Inicia sesión validando contra `mockUsuarios`
+  async function login(email, password) {
+    const encontrado = mockUsuarios.find(
+      (u) => u.email === email && u.password === password
+    );
+
+    if (!encontrado) {
+      throw new Error("Correo o contraseña incorrectos");
+    }
+
+    if (encontrado.activo === 0 || encontrado.bloqueado === 1) {
+      throw new Error("La cuenta está inactiva o bloqueada");
+    }
+
+    // Quitamos la contraseña antes de guardar en estado y localStorage
+    const { password: _, ...usuarioSinPassword } = encontrado;
+    const perfilRelacional = buscarPerfil(usuarioSinPassword);
+    const token = `token_${usuarioSinPassword.id_usuario}`;
+
+    localStorage.setItem("token", token);
+    localStorage.setItem("usuario", JSON.stringify(usuarioSinPassword));
+
+    setUsuario(usuarioSinPassword);
+    setPerfil(perfilRelacional);
+  }
+
+  // Cierra sesión y limpia el localStorage
+  function logout() {
+    localStorage.removeItem("token");
+    localStorage.removeItem("usuario");
+    setUsuario(null);
+    setPerfil(null);
+  }
+
+  const value = {
+    usuario,
+    perfil,
+    cargando,
+    estaAutenticado: !!usuario,
+    login,
+    logout,
+  };
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+// 3) Hook para usar el contexto fácilmente en cualquier componente
+export function useAuth() {
+  const contexto = useContext(AuthContext);
+  if (!contexto) {
+    throw new Error("useAuth debe usarse dentro de un <AuthProvider>");
+  }
+  return contexto;
+}
