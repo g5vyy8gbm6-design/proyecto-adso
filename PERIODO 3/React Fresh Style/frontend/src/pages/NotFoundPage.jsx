@@ -1,7 +1,7 @@
 /**
  * Página de error 404 para rutas inexistentes en la aplicación Fresh Style.
- *  - Informa al usuario que la dirección solicitada no existe.
- *  - Ofrece una navegación segura de regreso al Dashboard o al Login.
+ *  Informa al usuario que la dirección solicitada no existe.
+ *  Ofrece una navegación segura de regreso al Dashboard o al Login.
  */
 
 import { Link } from 'react-router-dom';
