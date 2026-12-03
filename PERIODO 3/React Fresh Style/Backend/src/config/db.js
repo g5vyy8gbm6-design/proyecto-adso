@@ -1,5 +1,5 @@
 // Importamos mysql2 en su version promesa para usar async/await en consultas
-const mysql = require("mysql2/promise");
+const mysql = ("mysql2/promise");
 // Cargamos las variables del archivo .env
 require("dotenv").config();
 
@@ -11,7 +11,7 @@ const pool = mysql.createPool ({
     password: process.env.DB_PASSWORD, // Contraseña de MySQL
     database: process.env.DB_NAME, // Nombre de la base de datos (FRESH_STYLE)
     waitForConnections: true, // Espera si todas las conexiones están ocupadas
-    connectionLimit: 10, // Máximo de conexiones activas simultáneas
+    connectionsLimit: 10, // Máximo de conexiones activas simultáneas
     queueLimit: 0 // Sin límite en la cola de espera (0 = ilimitado)
 });
 
