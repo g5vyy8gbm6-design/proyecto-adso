@@ -43,7 +43,7 @@ function LoginFormModal({
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
-  const manejarSubmit = (e) => {
+  const manejarSubmit = async (e) => {
     e.preventDefault();
     const correoLimpio = form.email.trim().toLowerCase();
 
@@ -52,26 +52,13 @@ function LoginFormModal({
       return;
     }
 
-    const rolInferido =
-      tipoAcceso === 'personal'
-        ? 'empleado'
-        : correoLimpio.includes('admin')
-          ? 'admin'
-          : 'cliente';
-
-    const nombreBase = correoLimpio.split('@')[0] || 'usuario';
-
-    const usuarioSesion = {
-      id_usuario: Date.now(),
-      nombre_usuario: nombreBase,
-      email: correoLimpio,
-      rol: rolInferido,
-      tipo_acceso: tipoAcceso,
-    };
-
-    iniciarSesion?.(usuarioSesion);
-    onLoginExitoso?.(usuarioSesion);
-    onCerrar?.();
+    try {
+      const respuesta = await iniciarSesion({ email: correoLimpio, password: form.password });
+      onLoginExitoso?.(respuesta.usuario);
+      onCerrar?.();
+    } catch (loginError) {
+      setError(loginError.message || 'No se pudo iniciar sesión. Verifica tus datos.');
+    }
   };
 
   //dibuja la ventana principal y el encabezado del modal de inicio de sesión:
