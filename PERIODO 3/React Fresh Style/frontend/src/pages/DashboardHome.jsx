@@ -64,28 +64,21 @@ export default function DashboardHome() {
       <section style={styles.seccionAccesos}>
         <h2>Accesos rápidos</h2>
         <div style={styles.listaBotones}>
-          {rol === 'SUPERADMIN' && (
+          {rol === 'ADMIN' && (
+            <Link to="/gestion" style={styles.linkBoton}>
+              Gestionar negocio
+            </Link>
+          )}
+          {rol === 'ADMIN' && (
             <Link to="/usuarios" style={styles.linkBoton}>
-              Gestionar Usuarios
+              Gestionar usuarios
             </Link>
           )}
 
-          {(rol === 'ESTABLECIMIENTO' || rol === 'SUPERADMIN') && (
-            <Link to="/establecimientos" style={styles.linkBoton}>
-              Establecimientos y Servicios
-            </Link>
-          )}
-
-          {rol === 'PROFESIONAL' && (
-            <Link to="/agenda" style={styles.linkBoton}>
-              Consultar Agenda Diaria
-            </Link>
-          )}
-
-          {rol === 'CLIENTE' && (
-            <Link to="/reservar" style={styles.linkBoton}>
-              Agendar Nueva Cita
-            </Link>
+          {rol !== 'ADMIN' && (
+            <p style={{ margin: 0, color: '#6b6258' }}>
+              No hay accesos rápidos configurados para este rol.
+            </p>
           )}
         </div>
       </section>

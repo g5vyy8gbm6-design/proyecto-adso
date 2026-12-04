@@ -11,14 +11,8 @@ import { useAuth } from '../../context2/AuthContext';
 //da la barra superior pensada para el panel interno, conectando con el
 // contexto global de autenticacion
 function Topbar({ titulo = 'Panel Fresh Style', onToggleSidebar, onCerrarSesion }) {
-  const auth = useAuth();
-  const usuario = auth?.usuario;
-  const rol = auth?.rol || 'invitado';
-
-  const manejarCerrarSesion = () => {
-    auth?.cerrarSesion?.();
-    onCerrarSesion?.();
-  };
+  const { usuario } = useAuth();
+  const rol = usuario?.rol || 'invitado';
 
   //crea el contenedor superior del menu en forma de 3 rayas horizontales (☰)
   return (
@@ -35,7 +29,6 @@ function Topbar({ titulo = 'Panel Fresh Style', onToggleSidebar, onCerrarSesion 
           </button>
         )}
 
-        //crea y muestra el titulo de la seccion actual y el perfil del usuario con su rol y boton de salida
         <h1 className="h5 mb-0 fw-semibold" style={{ color: '#6E5335' }}>
           {titulo}
         </h1>
@@ -56,7 +49,7 @@ function Topbar({ titulo = 'Panel Fresh Style', onToggleSidebar, onCerrarSesion 
             <button
               type="button"
               className="btn btn-outline-danger btn-sm"
-              onClick={manejarCerrarSesion}
+              onClick={onCerrarSesion}
             >
               Cerrar sesión
             </button>

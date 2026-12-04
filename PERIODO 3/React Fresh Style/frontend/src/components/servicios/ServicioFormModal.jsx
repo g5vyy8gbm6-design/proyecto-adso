@@ -1,6 +1,13 @@
 //importamos 
 import { useEffect, useState } from 'react';
 
+const FORM_INICIAL = {
+  servicio: '',
+  precio: '',
+  duracion_min: 60,
+  id_empleado: '',
+  estado: 1,
+};
 
 /**
  * define la plantilla con los valores por defecto para

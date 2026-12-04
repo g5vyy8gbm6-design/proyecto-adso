@@ -38,6 +38,10 @@ app.use((req, res) => {
 // Tomamos el puerto desde .env o 4000 si no está definido
 const PORT = process.env.PORT || 4000;
 
+if (!process.env.JWT_SECRET) {
+    throw new Error("Falta configurar JWT_SECRET en Backend/.env");
+}
+
 // Arranca el servidor: a partir de aquí Express queda escuchando
 // peticiones HTTP en el puerto indicado hasta que se detenga el proceso
 app.listen(PORT, () => {
