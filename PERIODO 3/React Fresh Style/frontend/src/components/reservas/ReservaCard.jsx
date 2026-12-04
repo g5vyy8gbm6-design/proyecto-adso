@@ -1,4 +1,5 @@
 // importa un componente llamado EstadoBadge desde otro archivo del proyecto
+import EstadoBadge from '../common/EstadoBadge';
 
 /**
  * Tarjeta de reserva basada en Bootstrap para Fresh Style.

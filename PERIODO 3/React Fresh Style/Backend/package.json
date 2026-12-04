@@ -1,13 +1,15 @@
 {
   "name": "fresh-style-backend",
   "version": "1.0.0",
-  "main": "src/routes/server.js",
+  "main": "src/server.js",
   "scripts": {
-    "start": "node src/routes/server.js",
+    "start": "node src/server.js",
     "dev": "concurrently -k -n api,web \"npm run dev:backend\" \"npm --prefix ../frontend run dev\"",
-    "dev:backend": "nodemon src/routes/server.js"
+    "dev:backend": "nodemon src/server.js",
+    "seed": "node seed.js"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "dotenv": "^16.6.1",
     "express": "^4.21.2",

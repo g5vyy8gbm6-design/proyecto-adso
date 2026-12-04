@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import Sidebar from '../components/common/Sidebar';
 import Topbar from '../components/common/Topbar';
+import { useAuth } from '../context2/AuthContext';
 
 /**
  * Layout de panel basado en Bootstrap para Fresh Style.
@@ -9,14 +11,18 @@ import Topbar from '../components/common/Topbar';
  */
 function DashboardLayout({ children, tituloPanel = 'Panel Fresh Style' }) {
   const [sidebarAbierto, setSidebarAbierto] = useState(false);
+  const { usuario, logout } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
 
   const alternarSidebar = () => setSidebarAbierto((prev) => !prev);
   const cerrarSidebar = () => setSidebarAbierto(false);
+  const cerrarSesion = () => {
+    logout();
+    navigate('/login');
+  };
 
-//Organiza la interfaz con una barra superior, 
-// un menú lateral, una capa oscura para móviles
-//  y el contenido principal de cada página
-return (
+  return (
     <div
       className="min-vh-100 d-flex flex-column"
       style={{ backgroundColor: '#FFFBF7' }}
@@ -24,12 +30,19 @@ return (
     <Topbar
         titulo={tituloPanel}
         onToggleSidebar={alternarSidebar}
+      onCerrarSesion={cerrarSesion}
       />
 
       <div className="d-flex flex-grow-1 position-relative">
         <Sidebar
           abierto={sidebarAbierto}
           onCerrar={cerrarSidebar}
+          rol={usuario?.rol}
+          rutaActiva={location.pathname}
+          onNavigate={(ruta) => {
+            navigate(ruta);
+            cerrarSidebar();
+          }}
         />
 
         {sidebarAbierto && (
