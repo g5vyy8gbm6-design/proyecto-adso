@@ -8,27 +8,13 @@
 function Sidebar({ rol = 'cliente', rutaActiva = '/', onNavigate }) {
   const rolNormalizado = String(rol || 'cliente').toLowerCase();
 
-//define exactamente qué enlaces debe mostrar la barra lateral según el 
-// tipo de usuario que esté conectado.
-const menusPorRol = {
-    cliente: [
-      { ruta: '/', etiqueta: 'Inicio' },
-      { ruta: '/explorar', etiqueta: 'Establecimientos' },
-      { ruta: '/agendar', etiqueta: 'Agendar cita' },
-      { ruta: '/mis-reservas', etiqueta: 'Mis reservas' },
-    ],
-    empleado: [
-      { ruta: '/agenda', etiqueta: 'Mi agenda' },
-      { ruta: '/mis-horarios', etiqueta: 'Mis horarios' },
-      { ruta: '/mis-servicios', etiqueta: 'Mis servicios' },
-    ],
+  const menusPorRol = {
+    cliente: [{ ruta: '/dashboard', etiqueta: 'Inicio' }],
+    empleado: [{ ruta: '/dashboard', etiqueta: 'Inicio' }],
     admin: [
-      { ruta: '/admin', etiqueta: 'Resumen negocio' },
-      { ruta: '/admin/establecimientos', etiqueta: 'Establecimientos' },
-      { ruta: '/admin/empleados', etiqueta: 'Empleados y horarios' },
-      { ruta: '/admin/servicios', etiqueta: 'Servicios' },
-      { ruta: '/admin/reservas', etiqueta: 'Reservas' },
-      { ruta: '/admin/usuarios', etiqueta: 'Usuarios' },
+      { ruta: '/dashboard', etiqueta: 'Panel' },
+      { ruta: '/gestion', etiqueta: 'Gestión del negocio' },
+      { ruta: '/usuarios', etiqueta: 'Usuarios' },
     ],
   };
 
@@ -40,8 +26,6 @@ const menusPorRol = {
     onNavigate?.(ruta);
   };
 
-  //dibuja visualmente la barra lateral usando Bootstrap y recorre la lista
-  //  opciones para crear cada botón del menú
   return (
     <aside className="bg-light border-end p-3 h-100" style={{ minWidth: '220px' }}>
       <div className="mb-3 pb-2 border-bottom">

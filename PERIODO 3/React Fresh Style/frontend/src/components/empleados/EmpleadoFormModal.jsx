@@ -101,7 +101,7 @@ function EmpleadoFormModal({
   };
 
  // Aquí se define el fondo oscuro, la ventana centrada y el encabezado dinámico del formulario.
-eturn (
+  return (
     <>
       <div className="modal-backdrop fade show"></div>
 

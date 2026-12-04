@@ -1,65 +1,48 @@
-// ============================================================
-// seed.js
-// Pertenece a: Clase 02 - Base de datos y backend
-// ------------------------------------------------------------
-// Script que se ejecuta UNA SOLA VEZ (o cada vez que quieras
-// reiniciar) para crear un usuario administrador de prueba
-// directamente desde JavaScript, encriptando su contraseña con
-// bcrypt antes de guardarla en MySQL.
-//
-// Se ejecuta con:  npm run seed   (desde la carpeta Backend)
-// ============================================================
+require('dotenv').config({ path: require('path').resolve(__dirname, '../.env') });
 
-// Carga las variables de .env (datos del usuario semilla)
-require('dotenv').config();
-// Libreria para encriptar la contraseña antes de guardarla
 const bcrypt = require('bcryptjs');
-// Pool de conexiones a MySQL (mismo que usa el resto del backend)
+const crypto = require('crypto');
 const pool = require('./config/db');
 
-// Funcion principal del script: crea el usuario administrador si no existe
 async function crearUsuarioAdmin() {
-  // Tomamos los datos del admin desde el .env para no dejarlos
-  // "quemados" en el codigo.
-  const nombre = process.env.SEED_ADMIN_NOMBRE || 'Administrador';
-  const email = process.env.SEED_ADMIN_EMAIL || 'admin@freshstyle.com';
-  const passwordPlano = process.env.SEED_ADMIN_PASSWORD || 'Admin123!';
+  const nombreUsuario = process.env.SEED_ADMIN_NOMBRE || 'admin';
+  const email = process.env.SEED_ADMIN_EMAIL;
+  const password = process.env.SEED_ADMIN_PASSWORD;
 
   try {
-    // Revisamos si ya existe un usuario con ese correo, para no
-    // duplicarlo cada vez que se corra el script.
-    const [existentes] = await pool.query('SELECT id FROM usuarios WHERE email = ?', [email]);
-
-    if (existentes.length > 0) {
-      // Avisamos por consola y terminamos el script sin insertar nada.
-      // process.exit(0) = "termino sin errores".
-      console.log(`El usuario ${email} ya existe. No se crea de nuevo.`);
-      process.exit(0);
+    if (!email || !password) {
+      throw new Error('Configura SEED_ADMIN_EMAIL y SEED_ADMIN_PASSWORD en Backend/.env');
     }
 
-    // bcrypt.hash("texto", saltRounds) genera un hash irreversible.
-    // saltRounds = 10 es un buen balance entre seguridad y velocidad.
-    const passwordEncriptada = await bcrypt.hash(passwordPlano, 10);
-
-    // Insertamos el usuario ya con la contraseña encriptada
-    await pool.query(
-      'INSERT INTO usuarios (nombre, email, password, rol, estado) VALUES (?, ?, ?, ?, ?)',
-      [nombre, email, passwordEncriptada, 'admin', 1]
+    const emailNormalizado = email.trim().toLowerCase();
+    const [existentes] = await pool.query(
+      'SELECT id_usuario FROM usuarios WHERE email = ? OR nombre_usuario = ? LIMIT 1',
+      [emailNormalizado, nombreUsuario]
     );
 
-    // Mostramos en consola las credenciales en texto plano SOLO para que
-    // el estudiante las pueda copiar; en la base de datos ya quedaron encriptadas.
-    console.log('Usuario administrador creado con exito:');
-    console.log(`  Email:    ${email}`);
-    console.log(`  Password: ${passwordPlano} (guardada encriptada en la base de datos)`);
-    process.exit(0); // 0 = el script termino sin errores
+    if (existentes.length > 0) {
+      console.log(`El usuario ${emailNormalizado} ya existe. No se crea de nuevo.`);
+      return;
+    }
+
+    const passwordEncriptada = await bcrypt.hash(password, 10);
+    const salt = crypto.randomBytes(16).toString('hex');
+
+    await pool.query(
+      'INSERT INTO usuarios (nombre_usuario, email, password, salt, rol) VALUES (?, ?, ?, ?, ?)',
+      [nombreUsuario, emailNormalizado, passwordEncriptada, salt, 'admin']
+    );
+
+    console.log(`Usuario administrador creado con exito: ${emailNormalizado}`);
   } catch (error) {
-    // Si algo fallo (por ejemplo, MySQL apagado o tabla inexistente),
-    // lo mostramos en consola y terminamos con codigo de error.
     console.error('Error creando el usuario administrador:', error);
-    process.exit(1); // 1 = el script termino CON errores
+    process.exitCode = 1;
+  } finally {
+    await pool.end();
   }
 }
 
-// Ejecutamos la funcion apenas se corre "node seed.js" / "npm run seed"
-crearUsuarioAdmin();
+crearUsuarioAdmin().catch((error) => {
+  console.error('Error cerrando la conexion de la base de datos:', error);
+  process.exitCode = 1;
+});
