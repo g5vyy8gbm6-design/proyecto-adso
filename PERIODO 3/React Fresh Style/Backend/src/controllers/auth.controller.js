@@ -10,6 +10,7 @@
 const bcrypt = require("bcryptjs");
 // Libreria para crear (firmar) tokens JWT de sesion
 const jwt = require("jsonwebtoken");
+const crypto = require("crypto");
 // pool para conexiones mysql configurado en config/db.js
 const pool = require("../config/db");
 // Carga las variables de .env (JWT_SECRET, JWT_EXPIRES_IN)
@@ -24,7 +25,8 @@ async function login(req, res) {
         const { email, password } = req.body;
 
         // 1 validacion basica: que no llegue el formulario vacio
-        if (!email || !password) {
+        if (typeof email !== "string" || !email.trim() ||
+            typeof password !== "string" || !password) {
             return res.status(400).json({
                 mensaje: "El correo y la contraseña son obligatorios" });
         }
@@ -33,8 +35,10 @@ async function login(req, res) {
         // usamos "?" en la consulta (no concatenamos el email directo)
         // para evitar inyeccion SQL; mysql2 se encarga de escaparlo
         const [filas] = await pool.query(
-            "SELECT id, nombre, email, password, rol, estado FROM usuarios WHERE email = ? LIMIT 1",
-            [email]
+            `SELECT id_usuario, nombre_usuario, email, password, salt, rol,
+                    activo, bloqueado, intentos_fallidos
+             FROM usuarios WHERE email = ? LIMIT 1`,
+            [email.trim()]
         );
 
         // Si no encuentro ninguna fila, el correo no existe
@@ -49,9 +53,14 @@ async function login(req, res) {
 
         // si el usuario fue desactivado no dejamos iniciar sesion
         // aunque la contraseña sea correcta
-        if (usuario.estado === 0) {
+        if (!Number(usuario.activo)) {
             return res.status(403).json({
                 mensaje: "Este usuario esta desactivado. Contacte al administrador" });
+        }
+
+        if (Number(usuario.bloqueado)) {
+            return res.status(403).json({
+                mensaje: "Este usuario esta bloqueado. Contacte al administrador" });
         }
 
         /**
@@ -60,19 +69,35 @@ async function login(req, res) {
          * el mismo algoritmo y revisa si el resultado coincide; la
          * contraseña original nunca se puede desencriptar
          */
-        const passwordCorrecta = await bcrypt.compare(password, usuario.password);
+        const passwordCorrecta = /^\$2[aby]\$/.test(usuario.password)
+            ? await bcrypt.compare(password, usuario.password)
+            : verificarPasswordLegacy(password, usuario.password, usuario.salt);
 
         if (!passwordCorrecta) {
+            await pool.query(
+                `UPDATE usuarios
+                 SET bloqueado = (intentos_fallidos >= 2),
+                     intentos_fallidos = intentos_fallidos + 1
+                 WHERE id_usuario = ?`,
+                [usuario.id_usuario]
+            );
             return res.status(401).json({
                 mensaje: "Correo o contraseña incorrectos" });
         }
+
+        await pool.query(
+            `UPDATE usuarios
+             SET intentos_fallidos = 0, ultimo_acceso = CURRENT_TIMESTAMP
+             WHERE id_usuario = ?`,
+            [usuario.id_usuario]
+        );
 
         /**
          * generar el token JWT que el frontend guardara para
          * demostrar, en cada peticion futura, que ya inicio sesion
          */
         const token = jwt.sign(
-            { id: usuario.id, email: usuario.email, rol: usuario.rol }, // datos adentro del token
+            { id_usuario: usuario.id_usuario, email: usuario.email, rol: usuario.rol },
             process.env.JWT_SECRET, // firma secreta
             { expiresIn: process.env.JWT_EXPIRES_IN || "8h" } // tiempo de vida del token
         );
@@ -84,7 +109,8 @@ async function login(req, res) {
         return res.json({
             token,
             usuario: {
-                nombre: usuario.nombre,
+                id_usuario: usuario.id_usuario,
+                nombre_usuario: usuario.nombre_usuario,
                 email: usuario.email,
                 rol: usuario.rol,
             },
@@ -97,6 +123,19 @@ async function login(req, res) {
             mensaje: "Error del servidor al iniciar sesion"
         });
     }
+}
+
+function verificarPasswordLegacy(password, hash, salt) {
+    if (typeof hash !== "string" || !/^[a-f\d]{64}$/i.test(hash) ||
+        typeof salt !== "string" || !salt) {
+        return false;
+    }
+
+    const hashCalculado = crypto.createHash("sha256")
+        .update(`${salt}${password}`)
+        .digest();
+
+    return crypto.timingSafeEqual(hashCalculado, Buffer.from(hash, "hex"));
 }
 
 // GET /api/auth/perfil

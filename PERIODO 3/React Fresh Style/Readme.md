@@ -66,7 +66,8 @@ React solo se recarga de la interfaz grafica para el resto ultilizamos:
 - 8.5 crea src/controllers/auth.controller.js es la logica de inicio de sesion 
 - 8.6 crea src/routes/auth.routes.js conecta las rutas con el controlador
 - 8.7 crea src/server.js arma la app de express
-- 8.8 crea en Backend seed.js crea el usuario administrador 
+- 8.8 crea en Backend seed.js crea el usuario administrador
+- Para ejecutar el seed, desde Backend usa `npm run seed`; requiere `SEED_ADMIN_EMAIL` y `SEED_ADMIN_PASSWORD` en `.env` (`SEED_ADMIN_NOMBRE` es opcional).
 - 9 crear las sig carpetas en frontend
 - 9.1 src/api/axiosClient.js
 - 9.2 src/api/authService.js

@@ -23,21 +23,19 @@ import { useAuth } from '../context2/AuthContext';
 function ProtectedRoute({
   children,             // Contenido o componente que se mostrará si tiene acceso.
   rolesPermitidos = [], // Lista de roles autorizados para entrar a la ruta.
-  redirigirA = '/',     // Ruta a la que se enviará al usuario si no tiene acceso.
+  redirigirA = '/login',
 }) {
+  const { usuario, cargando } = useAuth();
 
-  // Obtiene el usuario actualmente autenticado desde AuthContext.
-  const { usuario } = useAuth();
+  if (cargando) {
+    return <div className="container py-5 text-center">Cargando sesión...</div>;
+  }
 
   // PRIMERA VALIDACIÓN:
   // Comprueba si existe un usuario con una sesión iniciada.
   // Si usuario no existe (es null, undefined, etc.),
   // significa que no ha iniciado sesión.
   if (!usuario) {
-
-    // Redirige al usuario a la ruta indicada en redirigirA.
-    // replace evita que la ruta protegida quede guardada
-    // como una entrada adicional en el historial del navegador.
     return <Navigate to={redirigirA} replace />;
   }
 
