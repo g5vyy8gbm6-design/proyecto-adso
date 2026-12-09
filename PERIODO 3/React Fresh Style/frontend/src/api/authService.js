@@ -18,7 +18,31 @@ export const authService = {
   },
 
   async registrarUsuario(datosUsuario) {
-    return axiosClient.post('/auth/register', datosUsuario);
+    return axiosClient.post('/auth/registro', datosUsuario);
+  },
+
+  async obtenerOpcionesRegistro() {
+    return axiosClient.get('/auth/opciones-registro');
+  },
+
+  async listarEstablecimientos() {
+    return axiosClient.get('/auth/establecimientos');
+  },
+
+  async obtenerEstablecimiento(idEstablecimiento) {
+    return axiosClient.get(`/auth/establecimientos/${idEstablecimiento}`);
+  },
+
+  async obtenerMisEstablecimientos() {
+    return axiosClient.get('/auth/mis-establecimientos');
+  },
+
+  async obtenerProfesionalesPendientes() {
+    return axiosClient.get('/auth/profesionales-pendientes');
+  },
+
+  async actualizarEstadoProfesional(idEmpleado, estado) {
+    return axiosClient.patch(`/auth/profesionales/${idEmpleado}/estado`, { estado });
   },
 
   async recuperarPassword(email) {

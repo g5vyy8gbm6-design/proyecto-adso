@@ -1,126 +1,93 @@
-/**
- * Capturar correo electronico y contraseña del usuario
- * Mostrar mensaje de error del backend (credenciales invalidas o cuenta bloqueada)
- * Redirigir al dashboardcuendo el acceso es exitoso
- */
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context2/AuthContext';
 
 export default function LoginPage() {
-  const { login } = useAuth(); //Extrae la funcion login del contexto global para autenticar el usuario
-  const navigate = useNavigate();//permite redirigir por codigo a otra ruta cuando elk login sale bien
-
+  const { login } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(false);
 
-  const handleSubmit = async (e) => {
-    //handleSunmit:evita que el navegador recargue la pagina al enviar el formulario
-    e.preventDefault();
+  async function handleSubmit(event) {
+    event.preventDefault();
     setError('');
 
-    if (!email.trim() || !password.trim()) {
-        //trim:valida que los campos no esten vacios o llenos solo de espacios
-      setError('Por favor completa tu correo y contraseña.');
-      return;
-    }
-
-//ejecuta await login({ email, password }). si responde bien redirige al dashboard 
-//si falla camtura el error uy lo muestra en pantalla
     try {
       setCargando(true);
-      await login({ email, password });
-      navigate('/dashboard');
+      await login({ email: email.trim(), password });
+      navigate('/dashboard', { replace: true });
     } catch (err) {
-      // Muestra el error normalizado por axiosClient
       setError(err.message || 'No se pudo iniciar sesión. Verifica tus datos.');
     } finally {
-        //siempre apaga el estado cargando
       setCargando(false);
     }
-  };
+  }
 
   return (
-    <div style={styles.contenedor}>
-      <div style={styles.tarjeta}>
-        <h1 style={styles.titulo}>Fresh Style</h1>
-        <p style={styles.subtitulo}>Inicia sesión para gestionar tus citas y servicios</p>
+    <main className="auth-page">
+      <div className="auth-glow auth-glow-one" />
+      <div className="auth-glow auth-glow-two" />
+      <Link className="auth-back-link" to="/">← Volver al inicio</Link>
 
-        <form onSubmit={handleSubmit} style={styles.formulario}>
-          <label style={styles.label}>
-            Correo electrónico
+      <section className="auth-panel">
+        <Link className="brand-lockup auth-brand" to="/">
+          <span className="brand-mark"><i className="bi bi-stars" /></span>
+          <span>fresh<span className="brand-accent">style</span></span>
+        </Link>
+        <div className="auth-heading">
+          <span className="eyebrow">QUÉ BUENO VERTE DE NUEVO</span>
+          <h1>Tu momento de cuidado te espera.</h1>
+          <p>Ingresa para continuar en Fresh Style.</p>
+        </div>
+
+        <form className="auth-form" onSubmit={handleSubmit}>
+          {location.state?.mensaje && (
+            <div className="notice notice-success" role="status">{location.state.mensaje}</div>
+          )}
+          {error && <div className="notice notice-error" role="alert">{error}</div>}
+
+          <label htmlFor="login-email">Correo electrónico</label>
+          <div className="input-with-icon">
+            <i className="bi bi-envelope" aria-hidden="true" />
             <input
+              id="login-email"
               type="email"
+              autoComplete="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="correo@ejemplo.com"
-              style={styles.input}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="tu@correo.com"
               required
             />
-          </label>
+          </div>
 
-          <label style={styles.label}>
-            Contraseña
+          <label htmlFor="login-password">Contraseña</label>
+          <div className="input-with-icon">
+            <i className="bi bi-lock" aria-hidden="true" />
             <input
+              id="login-password"
               type="password"
+              autoComplete="current-password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              style={styles.input}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="Ingresa tu contraseña"
               required
             />
-          </label>
+          </div>
 
-          {error && <div style={styles.alertaError}>{error}</div>}
-
-          <button type="submit" disabled={cargando} style={styles.boton}>
-            {cargando ? 'Validando...' : 'Iniciar Sesión'}
+          <button className="button button-primary auth-submit" type="submit" disabled={cargando}>
+            {cargando ? 'Validando...' : 'Iniciar sesión'}
+            {!cargando && <i className="bi bi-arrow-right" aria-hidden="true" />}
           </button>
         </form>
-      </div>
-    </div>
+
+        <p className="auth-switch">
+          ¿Aún no tienes cuenta? <Link to="/registro">Crea tu cuenta</Link>
+        </p>
+        <p className="auth-terms">Al continuar, aceptas nuestros términos de servicio.</p>
+      </section>
+    </main>
   );
 }
-
-const styles = {
-  contenedor: {
-    minHeight: '100vh',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#f5f2ed',
-    padding: '1rem',
-  },
-  tarjeta: {
-    width: '100%',
-    maxWidth: '400px',
-    backgroundColor: '#ffffff',
-    padding: '2rem',
-    borderRadius: '12px',
-    boxShadow: '0 4px 16px rgba(0,0,0,0.08)',
-  },
-  titulo: { margin: 0, textAlign: 'center', color: '#2b241d' },
-  subtitulo: { textAlign: 'center', color: '#6b6258', fontSize: '0.9rem', marginBottom: '1.5rem' },
-  formulario: { display: 'flex', flexDirection: 'column', gap: '1rem' },
-  label: { display: 'flex', flexDirection: 'column', gap: '0.4rem', fontSize: '0.9rem', fontWeight: 600 },
-  input: { padding: '0.7rem', borderRadius: '8px', border: '1px solid #d4ccc2', fontSize: '1rem' },
-  alertaError: {
-    backgroundColor: '#fee2e2',
-    color: '#991b1b',
-    padding: '0.75rem',
-    borderRadius: '8px',
-    fontSize: '0.85rem',
-  },
-  boton: {
-    marginTop: '0.5rem',
-    padding: '0.8rem',
-    backgroundColor: '#8B6F4E',
-    color: '#fff',
-    border: 'none',
-    borderRadius: '8px',
-    fontWeight: 600,
-    cursor: 'pointer',
-  },
-};

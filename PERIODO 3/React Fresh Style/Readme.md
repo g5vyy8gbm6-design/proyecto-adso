@@ -68,6 +68,10 @@ React solo se recarga de la interfaz grafica para el resto ultilizamos:
 - 8.7 crea src/server.js arma la app de express
 - 8.8 crea en Backend seed.js crea el usuario administrador
 - Para ejecutar el seed, desde Backend usa `npm run seed`; requiere `SEED_ADMIN_EMAIL` y `SEED_ADMIN_PASSWORD` en `.env` (`SEED_ADMIN_NOMBRE` es opcional).
+- El registro público permite crear cuentas de cliente, profesional y administrador de establecimiento. Un administrador se registra junto con su negocio; un profesional elige un establecimiento y espera su aprobación para entrar al panel.
+- Si ya tienes la base de datos creada, importa una sola vez `Backend/BaseDatos/migraciones/2026_12_09_aprobacion_profesionales.sql` en MySQL. Las bases creadas desde el dump actualizado ya incluyen el campo de aprobación.
+- Las fotos de muestra del catálogo provienen de Unsplash y se usan bajo su licencia; los datos de establecimientos, categorías y precios se cargan desde MySQL.
+- Los clientes pueden crear reservas desde el detalle de cada establecimiento. La disponibilidad se calcula con el horario activo del profesional y las reservas pendientes/confirmadas; las citas duran 60 minutos y se ofrecen inicios cada 30 minutos. Las nuevas solicitudes quedan pendientes de confirmación.
 - 9 crear las sig carpetas en frontend
 - 9.1 src/api/axiosClient.js
 - 9.2 src/api/authService.js

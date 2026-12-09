@@ -11,33 +11,27 @@ function Navbar() {
   };
 
   return (
-    <nav className="navbar navbar-expand-lg bg-white border-bottom">
+    <nav className="navbar navbar-expand-lg site-navbar">
       <div className="container">
-        <Link className="navbar-brand fw-bold" to={usuario ? '/dashboard' : '/login'} style={{ color: '#8B6F4E' }}>
-          FRESH STYLE
+        <Link className="brand-lockup" to={usuario ? '/dashboard' : '/'}>
+          <span className="brand-mark"><i className="bi bi-stars" /></span>
+          <span>fresh<span className="brand-accent">style</span></span>
         </Link>
         <div className="d-flex align-items-center gap-2">
           {usuario ? (
             <>
-              <Link className="btn btn-outline-secondary btn-sm" to="/dashboard">
-                Panel
+              <Link className="nav-action" to="/dashboard">
+                Mi panel
               </Link>
-              {usuario.rol === 'admin' && (
-                <Link className="btn btn-outline-secondary btn-sm" to="/usuarios">
-                  Usuarios
-                </Link>
-              )}
-              <span className="text-muted small d-none d-md-inline">
-                {usuario.nombre_usuario || usuario.email}
-              </span>
-              <button type="button" className="btn btn-outline-danger btn-sm" onClick={cerrarSesion}>
+              <button type="button" className="nav-action nav-action-muted" onClick={cerrarSesion}>
                 Cerrar sesión
               </button>
             </>
           ) : (
-            <Link className="btn btn-outline-dark btn-sm" to="/login">
-              Iniciar sesión
-            </Link>
+            <>
+              <Link className="nav-action" to="/login">Iniciar sesión</Link>
+              <Link className="button button-primary button-small" to="/registro">Crear cuenta</Link>
+            </>
           )}
         </div>
       </div>

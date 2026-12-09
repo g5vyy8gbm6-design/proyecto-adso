@@ -271,6 +271,7 @@ CREATE TABLE `empleado` (
   `tel_emp` varchar(20) NOT NULL,
   `ser_emp` varchar(100) NOT NULL,
   `id_establecimiento` int(11) NOT NULL,
+  `estado_aprobacion` varchar(20) NOT NULL DEFAULT 'aprobado',
   `id_usuario` int(11) NOT NULL
 ) ;
 
