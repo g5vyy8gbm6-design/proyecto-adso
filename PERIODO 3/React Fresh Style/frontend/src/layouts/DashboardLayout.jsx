@@ -23,17 +23,14 @@ function DashboardLayout({ children, tituloPanel = 'Panel Fresh Style' }) {
   };
 
   return (
-    <div
-      className="min-vh-100 d-flex flex-column"
-      style={{ backgroundColor: '#FFFBF7' }}
-    >
-    <Topbar
+    <div className="app-shell">
+      <Topbar
         titulo={tituloPanel}
         onToggleSidebar={alternarSidebar}
-      onCerrarSesion={cerrarSesion}
+        onCerrarSesion={cerrarSesion}
       />
 
-      <div className="d-flex flex-grow-1 position-relative">
+      <div className="app-body">
         <Sidebar
           abierto={sidebarAbierto}
           onCerrar={cerrarSidebar}
@@ -47,14 +44,13 @@ function DashboardLayout({ children, tituloPanel = 'Panel Fresh Style' }) {
 
         {sidebarAbierto && (
           <div
-            className="d-md-none position-fixed top-0 start-0 w-100 h-100"
-            style={{ backgroundColor: 'rgba(0, 0, 0, 0.35)', zIndex: 1020 }}
+            className="sidebar-backdrop"
             onClick={cerrarSidebar}
           />
         )}
 
-        <main className="flex-grow-1 p-3 p-md-4">
-          <div className="container-fluid">{children}</div>
+        <main className="dashboard-main">
+          <div className="dashboard-content">{children}</div>
         </main>
       </div>
     </div>

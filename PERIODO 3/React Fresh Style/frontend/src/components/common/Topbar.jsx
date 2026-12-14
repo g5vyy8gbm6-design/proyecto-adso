@@ -16,12 +16,12 @@ function Topbar({ titulo = 'Panel Fresh Style', onToggleSidebar, onCerrarSesion 
 
   //crea el contenedor superior del menu en forma de 3 rayas horizontales (☰)
   return (
-    <header className="navbar navbar-light bg-white border-bottom px-3 py-2 sticky-top">
+    <header className="app-topbar">
       <div className="d-flex align-items-center gap-2">
         {onToggleSidebar && (
           <button
             type="button"
-            className="btn btn-outline-secondary btn-sm d-lg-none"
+            className="menu-toggle"
             onClick={onToggleSidebar}
             aria-label="Abrir menú lateral"
           >
@@ -29,33 +29,33 @@ function Topbar({ titulo = 'Panel Fresh Style', onToggleSidebar, onCerrarSesion 
           </button>
         )}
 
-        <h1 className="h5 mb-0 fw-semibold" style={{ color: '#6E5335' }}>
+        <h1 className="topbar-title">
           {titulo}
         </h1>
       </div>
 
-      <div className="d-flex align-items-center gap-3">
+      <div className="topbar-account">
         {usuario ? (
           <>
-            <div className="text-end lh-sm">
-              <div className="fw-semibold small text-dark">
+            <div className="topbar-user">
+              <div className="topbar-user-name">
                 {usuario.nombre_usuario || usuario.email}
               </div>
-              <span className="badge bg-light text-dark border text-uppercase">
+              <span className="topbar-role">
                 {rol}
               </span>
             </div>
 
             <button
               type="button"
-              className="btn btn-outline-danger btn-sm"
+              className="nav-action nav-action-muted"
               onClick={onCerrarSesion}
             >
               Cerrar sesión
             </button>
           </>
         ) : (
-          <span className="text-muted small">Sin sesión activa</span>
+          <span className="topbar-role">Sin sesión activa</span>
         )}
       </div>
     </header>

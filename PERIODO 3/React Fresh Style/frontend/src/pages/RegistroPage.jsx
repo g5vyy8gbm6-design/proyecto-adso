@@ -1,41 +1,66 @@
-/**
- * Formulario de registro para nuevos usuarios (Cliente o Dueño de Establecimiento).
- * Capturar datos personales y credenciales con el hook useForm.
- * Validar coincidencia de contraseña y enviar el registro mediante authService.
- * Permitir navegación de regreso al inicio de sesión.
- */
-
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { authService } from '../api/authService';
-import { useForm } from '../hooks/useForm';
+
+const INITIAL_FORM = {
+  nombre_usuario: '',
+  nombre: '',
+  apellido: '',
+  telefono: '',
+  tipo_documento: 'CC',
+  documento: '',
+  email: '',
+  rol: 'cliente',
+  password: '',
+  confirmarPassword: '',
+  servicio: '',
+  id_establecimiento: '',
+  nom_est: '',
+  direccion: '',
+  telefono_establecimiento: '',
+  descripcion: '',
+  id_categoria: '',
+};
+
+const TIPOS_CUENTA = [
+  { value: 'cliente', icon: 'bi-person', titulo: 'Cliente', descripcion: 'Explora servicios' },
+  { value: 'admin', icon: 'bi-shop', titulo: 'Negocio', descripcion: 'Administra tu local' },
+  { value: 'empleado', icon: 'bi-scissors', titulo: 'Profesional', descripcion: 'Únete a un equipo' },
+];
 
 export default function RegistroPage() {
   const navigate = useNavigate();
+  const [values, setValues] = useState(INITIAL_FORM);
+  const [categorias, setCategorias] = useState([]);
+  const [establecimientos, setEstablecimientos] = useState([]);
+  const [errorOpciones, setErrorOpciones] = useState('');
   const [error, setError] = useState('');
-  const [exito, setExito] = useState('');
   const [cargando, setCargando] = useState(false);
 
-  const { values, handleChange, resetForm } = useForm({
-    nombre_usuario: '',
-    nom_cli: '',
-    ape_cli: '',
-    tel_cli: '',
-    email: '',
-    rol: 'CLIENTE',
-    password: '',
-    confirmarPassword: '',
-  });
+  useEffect(() => {
+    let mounted = true;
+    authService.obtenerOpcionesRegistro()
+      .then((opciones) => {
+        if (!mounted) return;
+        setCategorias(opciones.categorias || []);
+        setEstablecimientos(opciones.establecimientos || []);
+      })
+      .catch((err) => {
+        if (mounted) setErrorOpciones(err.message || 'No se pudieron cargar las opciones de registro.');
+      });
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+    return () => { mounted = false; };
+  }, []);
+
+  function handleChange(event) {
+    const { name, value } = event.target;
+    setValues((actuales) => ({ ...actuales, [name]: value }));
     setError('');
-    setExito('');
+  }
 
-    if (values.password.length < 6) {
-      setError('La contraseña debe tener al menos 6 caracteres.');
-      return;
-    }
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setError('');
 
     if (values.password !== values.confirmarPassword) {
       setError('Las contraseñas no coinciden.');
@@ -44,66 +69,171 @@ export default function RegistroPage() {
 
     try {
       setCargando(true);
-      await authService.registrarUsuario(values);
-      setExito('Cuenta creada con éxito. Redirigiendo al login...');
-      resetForm();
-      setTimeout(() => navigate('/login'), 1500);
+      const datosUsuario = { ...values };
+      delete datosUsuario.confirmarPassword;
+      const respuesta = await authService.registrarUsuario(datosUsuario);
+      navigate('/login', {
+        replace: true,
+        state: { mensaje: respuesta.mensaje || 'Cuenta creada correctamente. Ya puedes iniciar sesión.' },
+      });
     } catch (err) {
-      // Si el backend aún no está activo, permite simular el registro en modo desarrollo
-      setError(err.message || 'No se pudo conectar al servidor para registrar el usuario.');
+      setError(err.message || 'No se pudo crear la cuenta. Inténtalo de nuevo.');
     } finally {
       setCargando(false);
     }
-  };
+  }
+
+  const esNegocio = values.rol === 'admin';
+  const esProfesional = values.rol === 'empleado';
 
   return (
-    <div style={styles.contenedor}>
-      <div style={styles.tarjeta}>
-        <h1 style={{ margin: 0, textAlign: 'center' }}>Crear cuenta</h1>
-        <p style={{ textAlign: 'center', color: '#6b6258', fontSize: '0.9rem' }}>
-          Únete a Fresh Style en Bogotá
-        </p>
+    <main className="auth-page auth-page-register">
+      <div className="auth-glow auth-glow-one" />
+      <div className="auth-glow auth-glow-two" />
+      <Link className="auth-back-link" to="/">← Volver al inicio</Link>
 
-        <form onSubmit={handleSubmit} style={styles.form}>
-          <input name="nombre_usuario" placeholder="Nombre de usuario" value={values.nombre_usuario} onChange={handleChange} style={styles.input} required />
-          <div style={styles.fila}>
-            <input name="nom_cli" placeholder="Nombres" value={values.nom_cli} onChange={handleChange} style={styles.input} required />
-            <input name="ape_cli" placeholder="Apellidos" value={values.ape_cli} onChange={handleChange} style={styles.input} required />
+      <section className="auth-panel auth-panel-wide">
+        <Link className="brand-lockup auth-brand" to="/">
+          <span className="brand-mark"><i className="bi bi-stars" /></span>
+          <span>fresh<span className="brand-accent">style</span></span>
+        </Link>
+        <div className="auth-heading">
+          <span className="eyebrow">EMPIEZA ALGO BUENO</span>
+          <h1>Encuentra tu lugar en Fresh Style.</h1>
+          <p>Elige cómo quieres formar parte de nuestra comunidad.</p>
+        </div>
+
+        <div className="account-type-grid" role="group" aria-label="Tipo de cuenta">
+          {TIPOS_CUENTA.map((tipo) => (
+            <button
+              className={`account-type-card ${values.rol === tipo.value ? 'is-selected' : ''}`}
+              key={tipo.value}
+              type="button"
+              onClick={() => setValues((actuales) => ({ ...actuales, rol: tipo.value }))}
+              aria-pressed={values.rol === tipo.value}
+            >
+              <i className={`bi ${tipo.icon}`} aria-hidden="true" />
+              <strong>{tipo.titulo}</strong>
+              <span>{tipo.descripcion}</span>
+            </button>
+          ))}
+        </div>
+
+        {errorOpciones && (
+          <div className="notice notice-error" role="alert">{errorOpciones}</div>
+        )}
+        {error && <div className="notice notice-error" role="alert">{error}</div>}
+
+        <form className="auth-form register-form" onSubmit={handleSubmit}>
+          <div className="form-section-title">Tus datos</div>
+          <div className="form-grid">
+            <div className="form-field">
+              <label htmlFor="registro-nombre">Nombre</label>
+              <input id="registro-nombre" name="nombre" value={values.nombre} onChange={handleChange} autoComplete="given-name" maxLength="150" required />
+            </div>
+            <div className="form-field">
+              <label htmlFor="registro-apellido">Apellido</label>
+              <input id="registro-apellido" name="apellido" value={values.apellido} onChange={handleChange} autoComplete="family-name" maxLength="150" required />
+            </div>
+            <div className="form-field">
+              <label htmlFor="registro-usuario">Nombre de usuario</label>
+              <input id="registro-usuario" name="nombre_usuario" value={values.nombre_usuario} onChange={handleChange} autoComplete="username" maxLength="50" required />
+            </div>
+            <div className="form-field">
+              <label htmlFor="registro-email">Correo electrónico</label>
+              <input id="registro-email" name="email" type="email" value={values.email} onChange={handleChange} autoComplete="email" maxLength="100" required />
+            </div>
+            <div className="form-field">
+              <label htmlFor="registro-telefono">Teléfono</label>
+              <input id="registro-telefono" name="telefono" type="tel" value={values.telefono} onChange={handleChange} autoComplete="tel" maxLength="20" required />
+            </div>
+            <div className="form-field">
+              <label htmlFor="registro-documento">Documento</label>
+              <div className="form-grid form-grid-document">
+                <select id="registro-tipo-documento" name="tipo_documento" value={values.tipo_documento} onChange={handleChange} aria-label="Tipo de documento">
+                  <option value="CC">CC</option>
+                  <option value="CE">CE</option>
+                  <option value="Pasaporte">Pasaporte</option>
+                </select>
+                <input id="registro-documento" name="documento" value={values.documento} onChange={handleChange} maxLength="25" required />
+              </div>
+            </div>
+            {esProfesional && (
+              <>
+                <div className="form-field">
+                  <label htmlFor="registro-profesion">Profesión o especialidad</label>
+                  <input id="registro-profesion" name="servicio" value={values.servicio} onChange={handleChange} maxLength="100" placeholder="Ej. Barbero" required />
+                </div>
+                <div className="form-field">
+                  <label htmlFor="registro-establecimiento">Establecimiento</label>
+                  <select id="registro-establecimiento" name="id_establecimiento" value={values.id_establecimiento} onChange={handleChange} required>
+                    <option value="">Selecciona un establecimiento</option>
+                    {establecimientos.map((item) => (
+                      <option key={item.id_establecimiento} value={item.id_establecimiento}>{item.nom_est}</option>
+                    ))}
+                  </select>
+                  <small>El administrador debe aprobar tu solicitud antes de habilitar el panel.</small>
+                </div>
+              </>
+            )}
           </div>
-          <input name="tel_cli" placeholder="Teléfono" value={values.tel_cli} onChange={handleChange} style={styles.input} required />
-          <input type="email" name="email" placeholder="Correo electrónico" value={values.email} onChange={handleChange} style={styles.input} required />
 
-          <select name="rol" value={values.rol} onChange={handleChange} style={styles.input}>
-            <option value="CLIENTE">Soy Cliente (reservar citas)</option>
-            <option value="ESTABLECIMIENTO">Soy Dueño de Establecimiento</option>
-          </select>
+          {esNegocio && (
+            <>
+              <div className="form-section-title">Tu establecimiento</div>
+              <div className="form-grid">
+                <div className="form-field">
+                  <label htmlFor="registro-negocio">Nombre del negocio</label>
+                  <input id="registro-negocio" name="nom_est" value={values.nom_est} onChange={handleChange} maxLength="150" required />
+                </div>
+                <div className="form-field">
+                  <label htmlFor="registro-categoria">Categoría</label>
+                  <select id="registro-categoria" name="id_categoria" value={values.id_categoria} onChange={handleChange} required>
+                    <option value="">Selecciona una categoría</option>
+                    {categorias.map((item) => (
+                      <option key={item.id_categoria} value={item.id_categoria}>{item.categoria}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="form-field form-field-full">
+                  <label htmlFor="registro-direccion">Dirección</label>
+                  <input id="registro-direccion" name="direccion" value={values.direccion} onChange={handleChange} maxLength="100" required />
+                </div>
+                <div className="form-field">
+                  <label htmlFor="registro-telefono-negocio">Teléfono del negocio (opcional)</label>
+                  <input id="registro-telefono-negocio" name="telefono_establecimiento" type="tel" value={values.telefono_establecimiento} onChange={handleChange} maxLength="20" />
+                </div>
+                <div className="form-field">
+                  <label htmlFor="registro-descripcion">Descripción (opcional)</label>
+                  <input id="registro-descripcion" name="descripcion" value={values.descripcion} onChange={handleChange} maxLength="300" />
+                </div>
+              </div>
+            </>
+          )}
 
-          <input type="password" name="password" placeholder="Contraseña" value={values.password} onChange={handleChange} style={styles.input} required />
-          <input type="password" name="confirmarPassword" placeholder="Confirmar contraseña" value={values.confirmarPassword} onChange={handleChange} style={styles.input} required />
+          <div className="form-section-title">Crea tu contraseña</div>
+          <div className="form-grid">
+            <div className="form-field">
+              <label htmlFor="registro-password">Contraseña</label>
+              <input id="registro-password" name="password" type="password" value={values.password} onChange={handleChange} autoComplete="new-password" minLength="8" required />
+              <small>Usa al menos 8 caracteres.</small>
+            </div>
+            <div className="form-field">
+              <label htmlFor="registro-confirmar">Confirmar contraseña</label>
+              <input id="registro-confirmar" name="confirmarPassword" type="password" value={values.confirmarPassword} onChange={handleChange} autoComplete="new-password" minLength="8" required />
+            </div>
+          </div>
 
-          {error && <div style={styles.error}>{error}</div>}
-          {exito && <div style={styles.exito}>{exito}</div>}
-
-          <button type="submit" disabled={cargando} style={styles.boton}>
-            {cargando ? 'Registrando...' : 'Registrarme'}
+          <button className="button button-primary auth-submit" type="submit" disabled={cargando}>
+            {cargando ? 'Creando cuenta...' : 'Crear cuenta'}
+            {!cargando && <i className="bi bi-arrow-right" aria-hidden="true" />}
           </button>
         </form>
 
-        <p style={{ textAlign: 'center', marginTop: '1rem', fontSize: '0.9rem' }}>
-          ¿Ya tienes cuenta? <Link to="/login" style={{ color: '#8B6F4E', fontWeight: 600 }}>Inicia sesión</Link>
+        <p className="auth-switch">
+          ¿Ya tienes cuenta? <Link to="/login">Inicia sesión</Link>
         </p>
-      </div>
-    </div>
+      </section>
+    </main>
   );
 }
-
-const styles = {
-  contenedor: { minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#f5f2ed', padding: '1rem' },
-  tarjeta: { width: '100%', maxWidth: '460px', backgroundColor: '#fff', padding: '2rem', borderRadius: '12px', boxShadow: '0 4px 16px rgba(0,0,0,0.08)' },
-  form: { display: 'flex', flexDirection: 'column', gap: '0.75rem', marginTop: '1rem' },
-  fila: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' },
-  input: { padding: '0.7rem', borderRadius: '8px', border: '1px solid #d4ccc2', width: '100%', boxSizing: 'border-box' },
-  boton: { padding: '0.8rem', backgroundColor: '#8B6F4E', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 600, cursor: 'pointer' },
-  error: { backgroundColor: '#fee2e2', color: '#991b1b', padding: '0.7rem', borderRadius: '8px', fontSize: '0.85rem' },
-  exito: { backgroundColor: '#dcfce7', color: '#166534', padding: '0.7rem', borderRadius: '8px', fontSize: '0.85rem' },
-};
