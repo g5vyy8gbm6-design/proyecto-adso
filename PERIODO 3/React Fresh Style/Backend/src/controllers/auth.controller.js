@@ -151,6 +151,7 @@ async function registrar(req, res) {
         telefono_establecimiento,
         descripcion,
         id_categoria,
+        plan_suscripcion,
     } = req.body || {};
 
     const rolesPublicos = ["cliente", "admin", "empleado"];
@@ -180,6 +181,9 @@ async function registrar(req, res) {
          !Number.isInteger(Number(id_categoria)))) {
         return res.status(400).json({ mensaje: "Completa los datos del establecimiento." });
     }
+    const planSuscripcion = ["basico", "pro"].includes(String(plan_suscripcion || "").toLowerCase())
+        ? String(plan_suscripcion).toLowerCase()
+        : "basico";
 
     if (rolNormalizado === "empleado" &&
         (!Number.isInteger(Number(id_establecimiento)) ||
@@ -252,8 +256,9 @@ async function registrar(req, res) {
             );
         } else {
             const [resultadoEstablecimiento] = await conexion.query(
-                `INSERT INTO establecimiento (nom_est, direccion, tel, descri, id_categoria, estado)
-                 VALUES (?, ?, ?, ?, ?, 1)`,
+                `INSERT INTO establecimiento
+                 (nom_est, direccion, tel, descri, id_categoria, estado, plan_suscripcion)
+                 VALUES (?, ?, ?, ?, ?, 1, ?)`,
                 [
                     nom_est.trim(),
                     direccion.trim(),
@@ -262,6 +267,7 @@ async function registrar(req, res) {
                         : telefono,
                     typeof descripcion === "string" ? descripcion.trim().slice(0, 300) : "",
                     Number(id_categoria),
+                    planSuscripcion,
                 ]
             );
             await conexion.query(
@@ -325,7 +331,7 @@ async function listarEstablecimientos(req, res) {
     try {
         const [establecimientos] = await pool.query(
             `SELECT est.id_establecimiento, est.nom_est, est.direccion, est.tel, est.descri,
-                    cat.categoria,
+                    est.plan_suscripcion, cat.categoria,
                     COUNT(DISTINCT s.id_servicio) AS cantidad_servicios,
                     MIN(s.precio) AS precio_desde
              FROM establecimiento est
@@ -336,8 +342,8 @@ async function listarEstablecimientos(req, res) {
              LEFT JOIN servicio s ON s.id_empleado = e.id_empleado
              WHERE est.estado = 1
              GROUP BY est.id_establecimiento, est.nom_est, est.direccion, est.tel,
-                      est.descri, cat.categoria
-             ORDER BY est.nom_est`
+                      est.descri, est.plan_suscripcion, cat.categoria
+             ORDER BY FIELD(est.plan_suscripcion, 'pro', 'basico'), est.nom_est`
         );
         return res.json({ establecimientos });
     } catch (error) {
@@ -355,7 +361,7 @@ async function obtenerEstablecimiento(req, res) {
     try {
         const [establecimientos] = await pool.query(
             `SELECT est.id_establecimiento, est.nom_est, est.direccion, est.tel, est.descri,
-                    cat.categoria
+                    est.plan_suscripcion, cat.categoria
              FROM establecimiento est
              LEFT JOIN categoria_establecimiento cat ON cat.id_categoria = est.id_categoria
              WHERE est.id_establecimiento = ? AND est.estado = 1
@@ -367,7 +373,7 @@ async function obtenerEstablecimiento(req, res) {
         }
 
         const [servicios] = await pool.query(
-            `SELECT s.id_servicio, s.servicio, s.precio,
+            `SELECT s.id_servicio, s.servicio, s.precio, s.duracion_min,
                     e.id_empleado, e.nom_empleado, e.ape_empleado, e.ser_emp
              FROM servicio s
              INNER JOIN empleado e ON e.id_empleado = s.id_empleado
@@ -390,7 +396,7 @@ async function obtenerEstablecimientosAdministrados(req, res) {
     try {
         const [establecimientos] = await pool.query(
             `SELECT est.id_establecimiento, est.nom_est, est.direccion, est.tel,
-                    est.descri, est.id_categoria, est.estado, cat.categoria
+                   est.descri, est.id_categoria, est.estado, est.plan_suscripcion, cat.categoria
              FROM administrador_establecimiento own
              INNER JOIN establecimiento est ON est.id_establecimiento = own.id_establecimiento
              LEFT JOIN categoria_establecimiento cat ON cat.id_categoria = est.id_categoria
@@ -439,6 +445,39 @@ async function obtenerProfesionalesPendientes(req, res) {
     }
 }
 
+async function obtenerProfesionalesAprobados(req, res) {
+    if (String(req.usuario?.rol).toLowerCase() !== "admin") {
+        return res.status(403).json({ mensaje: "Solo un administrador puede consultar el equipo del establecimiento." });
+    }
+
+    try {
+        const [profesionales] = await pool.query(
+            `SELECT e.id_empleado, e.nom_empleado, e.ape_empleado, e.cor_emp,
+                    e.tel_emp, e.ser_emp, e.id_establecimiento, e.id_usuario, est.nom_est
+             FROM empleado e
+             INNER JOIN establecimiento est ON est.id_establecimiento = e.id_establecimiento
+             WHERE e.estado_aprobacion = 'aprobado'
+               AND (
+                    NOT EXISTS (
+                        SELECT 1 FROM administrador_establecimiento own
+                        WHERE own.id_usuario = ?
+                    )
+                    OR e.id_establecimiento IN (
+                        SELECT owned.id_establecimiento
+                        FROM administrador_establecimiento owned
+                        WHERE owned.id_usuario = ?
+                    )
+               )
+             ORDER BY e.id_empleado DESC`,
+            [req.usuario.id_usuario, req.usuario.id_usuario]
+        );
+        return res.json({ profesionales });
+    } catch (error) {
+        console.error("Error consultando profesionales aprobados:", error);
+        return res.status(500).json({ mensaje: "No se pudo cargar el equipo del establecimiento." });
+    }
+}
+
 async function actualizarEstadoProfesional(req, res) {
     if (String(req.usuario?.rol).toLowerCase() !== "admin") {
         return res.status(403).json({ mensaje: "Solo un administrador puede revisar estas solicitudes." });
@@ -449,6 +488,26 @@ async function actualizarEstadoProfesional(req, res) {
     if (!Number.isInteger(idEmpleado) || idEmpleado < 1 ||
         !["aprobado", "rechazado"].includes(estado)) {
         return res.status(400).json({ mensaje: "La solicitud o el estado indicados no son válidos." });
+    }
+
+    if (estado === "aprobado") {
+        const [limites] = await pool.query(
+            `SELECT est.plan_suscripcion, COUNT(e.id_empleado) AS empleados
+             FROM empleado solicitud
+             INNER JOIN establecimiento est ON est.id_establecimiento=solicitud.id_establecimiento
+             LEFT JOIN empleado e
+               ON e.id_establecimiento=solicitud.id_establecimiento
+              AND e.estado_aprobacion='aprobado'
+             WHERE solicitud.id_empleado=?
+             GROUP BY est.id_establecimiento, est.plan_suscripcion
+             LIMIT 1`,
+            [idEmpleado]
+        );
+        if (limites.length > 0 &&
+            String(limites[0].plan_suscripcion).toLowerCase() === "basico" &&
+            Number(limites[0].empleados) >= 3) {
+            return res.status(409).json({ mensaje: "El plan Básico permite hasta 3 profesionales aprobados." });
+        }
     }
 
     try {
@@ -472,11 +531,149 @@ async function actualizarEstadoProfesional(req, res) {
         if (resultado.affectedRows === 0) {
             return res.status(404).json({ mensaje: "No se encontró una solicitud pendiente de tu establecimiento." });
         }
-        const mensaje = estado === "aprobado" ? "Solicitud aprobada." : "Solicitud rechazada.";
+        const mensaje = estado === "aprobado"
+            ? "Solicitud aprobada. El profesional ya está vinculado a tu establecimiento."
+            : "Solicitud rechazada.";
         return res.json({ mensaje });
     } catch (error) {
         console.error("Error actualizando la solicitud profesional:", error);
         return res.status(500).json({ mensaje: "No se pudo actualizar la solicitud." });
+    }
+}
+
+async function obtenerHorariosNegocio(req, res) {
+    if (String(req.usuario?.rol).toLowerCase() !== "admin") {
+        return res.status(403).json({ mensaje: "Solo un administrador puede consultar los horarios." });
+    }
+
+    try {
+        const [horarios] = await pool.query(
+            `SELECT h.id_horario, h.id_empleado, h.dia_semana,
+                    TIME_FORMAT(h.hora_inicio, '%H:%i') AS hora_inicio,
+                    TIME_FORMAT(h.hora_fin, '%H:%i') AS hora_fin,
+                    h.estado
+             FROM horarios h
+             INNER JOIN empleado e ON e.id_empleado = h.id_empleado
+             WHERE NOT EXISTS (
+                    SELECT 1 FROM administrador_establecimiento own
+                    WHERE own.id_usuario = ?
+                    )
+                OR e.id_establecimiento IN (
+                    SELECT owned.id_establecimiento
+                    FROM administrador_establecimiento owned
+                    WHERE owned.id_usuario = ?
+                )
+             ORDER BY h.id_empleado,
+                      FIELD(h.dia_semana, 'Lunes', 'Martes', 'Miercoles',
+                            'Jueves', 'Viernes', 'Sabado', 'Domingo')`,
+            [req.usuario.id_usuario, req.usuario.id_usuario]
+        );
+        return res.json({ horarios });
+    } catch (error) {
+        console.error("Error consultando horarios:", error);
+        return res.status(500).json({ mensaje: "No se pudieron cargar los horarios." });
+    }
+}
+
+async function guardarHorariosEmpleado(req, res) {
+    if (String(req.usuario?.rol).toLowerCase() !== "admin") {
+        return res.status(403).json({ mensaje: "Solo un administrador puede modificar horarios." });
+    }
+
+    const idEmpleado = Number(req.params.id);
+    const registros = req.body?.registros;
+    const diasValidos = new Set([
+        "Lunes", "Martes", "Miercoles", "Jueves", "Viernes", "Sabado", "Domingo",
+    ]);
+
+    if (!Number.isInteger(idEmpleado) || idEmpleado < 1 || !Array.isArray(registros)) {
+        return res.status(400).json({ mensaje: "Los datos del horario no son válidos." });
+    }
+
+    if (registros.filter((registro) => Number(registro.estado) === 0).length !== 1) {
+        return res.status(400).json({ mensaje: "Debes asignar exactamente un día de descanso." });
+    }
+
+    const diasUnicos = new Set(registros.map((registro) => registro.dia_semana));
+    if (diasUnicos.size !== registros.length ||
+        registros.some((registro) =>
+            !diasValidos.has(registro.dia_semana) ||
+            ![0, 1].includes(Number(registro.estado)) ||
+            Number(registro.id_empleado) !== idEmpleado ||
+            (Number(registro.estado) === 1 &&
+                (!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(registro.hora_inicio)) ||
+                 !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(registro.hora_fin)) ||
+                 registro.hora_fin <= registro.hora_inicio))
+        )) {
+        return res.status(400).json({ mensaje: "Revisa los días y las horas del horario." });
+    }
+
+    if (registros.length > 7 ||
+        registros.filter((registro) => Number(registro.estado) === 1).length < 1) {
+        return res.status(400).json({ mensaje: "Asigna al menos una jornada además del descanso." });
+    }
+
+    const conexion = await pool.getConnection();
+    try {
+        await conexion.beginTransaction();
+        const [empleados] = await conexion.query(
+            `SELECT e.id_empleado
+             FROM empleado e
+             WHERE e.id_empleado = ?
+               AND (
+                    NOT EXISTS (
+                        SELECT 1 FROM administrador_establecimiento own
+                        WHERE own.id_usuario = ?
+                    )
+                    OR e.id_establecimiento IN (
+                        SELECT owned.id_establecimiento
+                        FROM administrador_establecimiento owned
+                        WHERE owned.id_usuario = ?
+                    )
+               )
+             LIMIT 1`,
+            [idEmpleado, req.usuario.id_usuario, req.usuario.id_usuario]
+        );
+        if (empleados.length === 0) {
+            await conexion.rollback();
+            return res.status(404).json({ mensaje: "No se encontró el profesional indicado." });
+        }
+
+        await conexion.query("DELETE FROM horarios WHERE id_empleado = ?", [idEmpleado]);
+        for (const registro of registros) {
+            await conexion.query(
+                `INSERT INTO horarios
+                    (id_empleado, dia_semana, hora_inicio, hora_fin, estado)
+                 VALUES (?, ?, ?, ?, ?)`,
+                [
+                    idEmpleado,
+                    registro.dia_semana,
+                    registro.hora_inicio,
+                    registro.hora_fin,
+                    Number(registro.estado),
+                ]
+            );
+        }
+        await conexion.commit();
+
+        const [horarios] = await pool.query(
+            `SELECT id_horario, id_empleado, dia_semana,
+                    TIME_FORMAT(hora_inicio, '%H:%i') AS hora_inicio,
+                    TIME_FORMAT(hora_fin, '%H:%i') AS hora_fin,
+                    estado
+             FROM horarios
+             WHERE id_empleado = ?
+             ORDER BY FIELD(dia_semana, 'Lunes', 'Martes', 'Miercoles',
+                            'Jueves', 'Viernes', 'Sabado', 'Domingo')`,
+            [idEmpleado]
+        );
+        return res.json({ horarios });
+    } catch (error) {
+        await conexion.rollback();
+        console.error("Error guardando horarios:", error);
+        return res.status(500).json({ mensaje: "No se pudo guardar el horario semanal." });
+    } finally {
+        conexion.release();
     }
 }
 
@@ -511,6 +708,9 @@ module.exports = {
     obtenerEstablecimiento,
     obtenerEstablecimientosAdministrados,
     obtenerProfesionalesPendientes,
+    obtenerProfesionalesAprobados,
     actualizarEstadoProfesional,
+    obtenerHorariosNegocio,
+    guardarHorariosEmpleado,
     perfil,
 };

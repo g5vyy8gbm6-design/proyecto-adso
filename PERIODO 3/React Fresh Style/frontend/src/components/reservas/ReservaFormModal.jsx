@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 
 //contiene los valores iniciales de un formulario 
@@ -36,18 +36,11 @@ function ReservaFormModal({
   idClienteDefecto = '',
   onGuardar,
   onCerrar,
+  onIrAServicios,
 }) {
-  const [form, setForm] = useState(FORM_INICIAL);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    if (!mostrar) return;
-    setError('');
-
-    //carga los datos iniciales de un formulario de reserva
-    //dependiendo si esta editando una reserva o creando una nueva
+  const [form, setForm] = useState(() => {
     if (reservaEditar) {
-      setForm({
+      return {
         id_cliente: reservaEditar.id_cliente ?? idClienteDefecto ?? '',
         id_servicio: reservaEditar.id_servicio ?? servicios[0]?.id_servicio ?? '',
         f_res: reservaEditar.f_res || '',
@@ -55,22 +48,22 @@ function ReservaFormModal({
         hora_fin: reservaEditar.hora_fin || '10:00',
         cos_total: reservaEditar.cos_total ?? 0,
         est_res: reservaEditar.est_res || 'pendiente',
-      });
-    } else {
-      const primerServicio = servicios[0];
-      const horaIni = '09:00';
-      const duracion = primerServicio?.duracion_min ?? primerServicio?.duracionMin ?? 60;
-
-      setForm({
-        ...FORM_INICIAL,
-        id_cliente: idClienteDefecto ?? '',
-        id_servicio: primerServicio?.id_servicio ?? '',
-        hora_inicio: horaIni,
-        hora_fin: sumarMinutos(horaIni, duracion),
-        cos_total: primerServicio?.precio ?? primerServicio?.valor ?? 0,
-      });
+      };
     }
-  }, [mostrar, reservaEditar, servicios, idClienteDefecto]);
+
+    const primerServicio = servicios[0];
+    const horaIni = '09:00';
+    const duracion = primerServicio?.duracion_min ?? primerServicio?.duracionMin ?? 60;
+    return {
+      ...FORM_INICIAL,
+      id_cliente: idClienteDefecto ?? '',
+      id_servicio: primerServicio?.id_servicio ?? '',
+      hora_inicio: horaIni,
+      hora_fin: sumarMinutos(horaIni, duracion),
+      cos_total: primerServicio?.precio ?? primerServicio?.valor ?? 0,
+    };
+  });
+  const [error, setError] = useState('');
 
   // actualiza los datos cuando el usuario cambia el servicio o la hora, y valida la información antes de enviarla.
   if (!mostrar) return null;
@@ -115,6 +108,11 @@ function ReservaFormModal({
 
   const manejarSubmit = (e) => {
     e.preventDefault();
+    if (servicios.length === 0 || form.id_servicio === '') {
+      setError('Primero registra un servicio para poder agendar una reserva.');
+      return;
+    }
+
     if (!form.f_res || !form.hora_inicio) {
       setError('Selecciona la fecha y la hora de inicio de la reserva.');
       return;
@@ -166,15 +164,15 @@ function ReservaFormModal({
                 solamente cuando hay servicios disponibles*/}
                 {servicios.length > 0 ? (
                   <div className="mb-3">
-                    <label className="form-label">Servicio</label>
+                    <label className="form-label" htmlFor="reserva-servicio">Servicio</label>
                     <select
+                      id="reserva-servicio"
                       name="id_servicio"
                       className="form-select"
                       value={form.id_servicio}
                       onChange={manejarCambioServicio}
+                      required
                     >
-{/*convierte en opciones del <select>; si no hay ninguno,
- muestra un campo para escribir manualmente el ID del servicio. */}
                       {servicios.map((srv) => (
                         <option key={srv.id_servicio} value={srv.id_servicio}>
                           {srv.servicio} — $
@@ -184,16 +182,13 @@ function ReservaFormModal({
                     </select>
                   </div>
                 ) : (
-                  <div className="mb-3">
-                    <label className="form-label">ID Servicio</label>
-                    <input
-                      type="number"
-                      name="id_servicio"
-                      className="form-control"
-                      value={form.id_servicio}
-                      onChange={manejarCambio}
-                      required
-                    />
+                  <div className="management-empty py-4">
+                    <span className="management-empty-icon"><i className="bi bi-stars" /></span>
+                    <h3>Aún no hay servicios</h3>
+                    <p>Registra un servicio antes de crear una reserva.</p>
+                    <button type="button" className="btn btn-outline-secondary" onClick={onIrAServicios}>
+                      Ir a servicios
+                    </button>
                   </div>
                 )}
 
@@ -282,6 +277,7 @@ function ReservaFormModal({
                   type="submit"
                   className="btn text-white"
                   style={{ backgroundColor: '#8B6F4E' }}
+                  disabled={servicios.length === 0}
                 >
                   {reservaEditar ? 'Guardar cambios' : 'Confirmar reserva'}
                 </button>

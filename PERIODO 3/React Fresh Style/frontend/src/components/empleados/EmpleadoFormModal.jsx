@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import PasswordInput from '../common/PasswordInput';
 
 //crea una plantilla vacía para un formulario de registro o 
 // edición de un empleado
@@ -264,9 +265,10 @@ dinámicamente según si la lista de establecimientos cargó o está vacía.*/}
 {/*muestra el campo de Contraseña de acceso únicamente cuando estás registrando un especialista nuevo*/}
                   {!empleadoEditar && (
                     <div className="col-md-6">
-                      <label className="form-label">Contraseña de acceso</label>
-                      <input
-                        type="password"
+                      <label className="form-label" htmlFor="empleado-password">Contraseña de acceso</label>
+                      <PasswordInput
+                        id="empleado-password"
+                        label="contraseña de acceso"
                         name="password"
                         className="form-control"
                         value={form.password}

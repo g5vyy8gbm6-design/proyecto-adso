@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { authService } from '../api/authService';
+import PasswordInput from '../components/common/PasswordInput';
 
 const INITIAL_FORM = {
   nombre_usuario: '',
@@ -30,7 +31,15 @@ const TIPOS_CUENTA = [
 
 export default function RegistroPage() {
   const navigate = useNavigate();
-  const [values, setValues] = useState(INITIAL_FORM);
+  const [searchParams] = useSearchParams();
+  const planSeleccionado = searchParams.get('plan') === 'pro' ? 'pro' : 'basico';
+  const rolSeleccionado = ['cliente', 'admin', 'empleado'].includes(searchParams.get('rol'))
+    ? searchParams.get('rol')
+    : 'cliente';
+  const [values, setValues] = useState({
+    ...INITIAL_FORM,
+    rol: rolSeleccionado,
+  });
   const [categorias, setCategorias] = useState([]);
   const [establecimientos, setEstablecimientos] = useState([]);
   const [errorOpciones, setErrorOpciones] = useState('');
@@ -69,7 +78,10 @@ export default function RegistroPage() {
 
     try {
       setCargando(true);
-      const datosUsuario = { ...values };
+      const datosUsuario = {
+        ...values,
+        plan_suscripcion: values.rol === 'admin' ? planSeleccionado : 'basico',
+      };
       delete datosUsuario.confirmarPassword;
       const respuesta = await authService.registrarUsuario(datosUsuario);
       navigate('/login', {
@@ -181,6 +193,17 @@ export default function RegistroPage() {
           {esNegocio && (
             <>
               <div className="form-section-title">Tu establecimiento</div>
+              <div className={`register-plan-summary ${planSeleccionado === 'pro' ? 'is-pro' : ''}`}>
+                <i className={`bi ${planSeleccionado === 'pro' ? 'bi-award-fill' : 'bi-heart'}`} />
+                <div>
+                  <strong>Plan {planSeleccionado === 'pro' ? 'Bienestar Pro' : 'Bienestar Básico'}</strong>
+                  <span>
+                    {planSeleccionado === 'pro'
+                      ? '$89.900 COP/mes · Profesionales ilimitados'
+                      : 'Gratis · Hasta 3 profesionales'}
+                  </span>
+                </div>
+              </div>
               <div className="form-grid">
                 <div className="form-field">
                   <label htmlFor="registro-negocio">Nombre del negocio</label>
@@ -215,12 +238,30 @@ export default function RegistroPage() {
           <div className="form-grid">
             <div className="form-field">
               <label htmlFor="registro-password">Contraseña</label>
-              <input id="registro-password" name="password" type="password" value={values.password} onChange={handleChange} autoComplete="new-password" minLength="8" required />
+              <PasswordInput
+                id="registro-password"
+                name="password"
+                label="contraseña"
+                value={values.password}
+                onChange={handleChange}
+                autoComplete="new-password"
+                minLength="8"
+                required
+              />
               <small>Usa al menos 8 caracteres.</small>
             </div>
             <div className="form-field">
               <label htmlFor="registro-confirmar">Confirmar contraseña</label>
-              <input id="registro-confirmar" name="confirmarPassword" type="password" value={values.confirmarPassword} onChange={handleChange} autoComplete="new-password" minLength="8" required />
+              <PasswordInput
+                id="registro-confirmar"
+                name="confirmarPassword"
+                label="confirmación de contraseña"
+                value={values.confirmarPassword}
+                onChange={handleChange}
+                autoComplete="new-password"
+                minLength="8"
+                required
+              />
             </div>
           </div>
 

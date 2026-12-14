@@ -127,6 +127,9 @@ export default function EstablecimientoDetallePage() {
       </Link>
       <header className="business-detail-hero">
         <span className="business-category">{establecimiento.categoria}</span>
+        {establecimiento.plan_suscripcion === 'pro' && (
+          <span className="business-pro-badge"><i className="bi bi-award-fill" /> Plan Bienestar Pro</span>
+        )}
         <h1>{establecimiento.nom_est}</h1>
         <p>{establecimiento.descri || 'Un espacio para tu cuidado personal.'}</p>
         <div className="business-detail-meta">
@@ -156,6 +159,7 @@ export default function EstablecimientoDetallePage() {
               <span className="dashboard-card-icon"><i className="bi bi-stars" /></span>
               <h3>{servicio.servicio}</h3>
               <p>{servicio.ser_emp} · {servicio.nom_empleado} {servicio.ape_empleado}</p>
+              <p><i className="bi bi-clock" /> Duración: {Number(servicio.duracion_min || 60)} minutos</p>
               <strong>${Number(servicio.precio).toLocaleString('es-CO')}</strong>
               <button
                 className="button button-primary service-book-button"
@@ -223,7 +227,11 @@ export default function EstablecimientoDetallePage() {
 
           {idServicioReserva && fechaReserva && (
             <div className="booking-times">
-              <span className="booking-times-label">Horas disponibles · cita de 60 minutos</span>
+              <span className="booking-times-label">
+                Horas disponibles · cita de {Number(
+                  servicios.find((servicio) => Number(servicio.id_servicio) === Number(idServicioReserva))?.duracion_min || 60
+                )} minutos
+              </span>
               {cargandoDisponibilidad ? (
                 <p className="booking-hint"><span className="spinner-border spinner-border-sm" /> Consultando horario...</p>
               ) : horasDisponibles.length > 0 ? (

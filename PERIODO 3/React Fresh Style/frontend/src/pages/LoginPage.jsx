@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context2/AuthContext';
+import PasswordInput from '../components/common/PasswordInput';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -66,9 +67,10 @@ export default function LoginPage() {
           <label htmlFor="login-password">Contraseña</label>
           <div className="input-with-icon">
             <i className="bi bi-lock" aria-hidden="true" />
-            <input
+            <PasswordInput
               id="login-password"
-              type="password"
+              label="contraseña"
+              name="password"
               autoComplete="current-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
