@@ -1,8 +1,5 @@
-//importamos del react
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
-//declara una constante con un arreglo (lista) de texto
-//  que contiene los 7 días de la semana ordenados de lunes a domingo
 const DIAS_SEMANA = [
   'Lunes',
   'Martes',
@@ -13,171 +10,251 @@ const DIAS_SEMANA = [
   'Domingo',
 ];
 
-//define la plantilla con los valores por defecto para el 
-// formulario de creación o reinicio de un horario laboral
-const FORM_INICIAL = {
-  dia_semana: 'Lunes',
-  hora_inicio: '08:00',
-  hora_fin: '17:00',
-  estado: 1,
-};
+function normalizarHora(hora) {
+  return String(hora || '').slice(0, 5);
+}
 
-/**
- * Modal de formulario basado en Bootstrap para asignar o editar horarios laborales en Fresh Style.
- * Gestiona los campos de la tabla "horarios" ("id_empleado", "dia_semana", "hora_inicio",
- * "hora_fin" y "estado"), valida que la hora de fin sea posterior a la de inicio y envía
- * el registro mediante "onGuardar" o cierra con "onCerrar".
- */
+function crearSemanaInicial(horariosEmpleado) {
+  return DIAS_SEMANA.reduce((semana, dia) => {
+    const horario = horariosEmpleado.find((item) => item.dia_semana === dia);
+    const jornadaActiva = horariosEmpleado.find(
+      (item) => item.dia_semana === dia && Number(item.estado ?? 1) === 1
+    );
 
-//crear o editar un turno laboral de un especialista
+    semana[dia] = {
+      trabaja: Boolean(jornadaActiva),
+      hora_inicio: normalizarHora(horario?.hora_inicio) || '08:00',
+      hora_fin: normalizarHora(horario?.hora_fin) || '17:00',
+      id_horario: horario?.id_horario,
+    };
+    return semana;
+  }, {});
+}
+
 function HorarioFormModal({
   mostrar,
   idEmpleado,
-  horarioEditar = null,
+  empleadoNombre = 'Profesional',
+  horariosEmpleado = [],
   onGuardar,
   onCerrar,
 }) {
-  const [form, setForm] = useState(FORM_INICIAL);
-  const [errorHora, setErrorHora] = useState('');
-
-  useEffect(() => {
-    if (!mostrar) return;
-    setErrorHora('');
-
-    if (horarioEditar) {
-      setForm({
-        dia_semana: horarioEditar.dia_semana || 'Lunes',
-        hora_inicio: horarioEditar.hora_inicio || '08:00',
-        hora_fin: horarioEditar.hora_fin || '17:00',
-        estado: horarioEditar.estado ?? 1,
-      });
-    } else {
-      setForm(FORM_INICIAL);
-    }
-  }, [mostrar, horarioEditar]);
+  const [semana, setSemana] = useState(() => crearSemanaInicial(horariosEmpleado));
+  const [diaDescanso, setDiaDescanso] = useState(
+    () => horariosEmpleado.find((horario) => Number(horario.estado) === 0)?.dia_semana || ''
+  );
+  const [error, setError] = useState('');
 
   if (!mostrar) return null;
 
-  const manejarCambio = (e) => {
-    const { name, value } = e.target;
-    setErrorHora('');
-    setForm((prev) => ({ ...prev, [name]: value }));
+  const diasLaborales = DIAS_SEMANA.filter(
+    (dia) => dia !== diaDescanso && semana[dia].trabaja
+  );
+
+  const cambiarJornada = (dia, trabaja) => {
+    setError('');
+    setSemana((actual) => ({
+      ...actual,
+      [dia]: { ...actual[dia], trabaja },
+    }));
   };
 
-  const manejarSubmit = (e) => {
-    e.preventDefault();
-    if (form.hora_fin <= form.hora_inicio) {
-      setErrorHora('La hora de fin debe ser mayor que la hora de inicio.');
+  const cambiarHora = (dia, campo, valor) => {
+    setError('');
+    setSemana((actual) => ({
+      ...actual,
+      [dia]: { ...actual[dia], [campo]: valor },
+    }));
+  };
+
+  const guardarSemana = (event) => {
+    event.preventDefault();
+
+    if (!diaDescanso) {
       return;
     }
 
-    onGuardar?.({
-      ...(horarioEditar?.id_horario ? { id_horario: horarioEditar.id_horario } : {}),
-      id_empleado: Number(horarioEditar?.id_empleado ?? idEmpleado),
-      dia_semana: form.dia_semana,
-      hora_inicio: form.hora_inicio,
-      hora_fin: form.hora_fin,
-      estado: Number(form.estado),
-    });
+    if (diasLaborales.length === 0) {
+      setError('Asigna al menos una jornada de trabajo además del día de descanso.');
+      return;
+    }
+
+    const jornadaInvalida = diasLaborales.find(
+      (dia) => !semana[dia].hora_inicio || !semana[dia].hora_fin ||
+        semana[dia].hora_fin <= semana[dia].hora_inicio
+    );
+    if (jornadaInvalida) {
+      setError(`Revisa las horas de inicio y fin del ${jornadaInvalida}.`);
+      return;
+    }
+
+    const registros = DIAS_SEMANA
+      .filter((dia) => dia === diaDescanso || semana[dia].trabaja)
+      .map((dia) => ({
+        ...(semana[dia].id_horario ? { id_horario: semana[dia].id_horario } : {}),
+        id_empleado: Number(idEmpleado),
+        dia_semana: dia,
+        hora_inicio: semana[dia].hora_inicio,
+        hora_fin: semana[dia].hora_fin,
+        estado: dia === diaDescanso ? 0 : 1,
+      }));
+
+    onGuardar?.(registros);
   };
 
-  //dibuja la estructura inicial de la ventana 
-  // emergente (modal) en pantalla
   return (
     <>
-      <div className="modal-backdrop fade show"></div>
-
-      <div className="modal fade show" style={{ display: 'block' }} tabIndex="-1">
-        <div className="modal-dialog modal-dialog-centered">
+      <div className="modal-backdrop fade show" />
+      <div
+        className="modal fade show"
+        style={{ display: 'block' }}
+        tabIndex="-1"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="horario-semanal-titulo"
+      >
+        <div className="modal-dialog modal-dialog-centered modal-xl">
           <div className="modal-content">
             <div className="modal-header">
-              <h5 className="modal-title fw-bold" style={{ color: '#6E5335' }}>
-                {horarioEditar ? 'Editar horario' : 'Asignar horario de atención'}
-              </h5>
-              <button type="button" className="btn-close" onClick={onCerrar}></button>
+              <div>
+                <h2 className="modal-title fs-5 fw-bold" id="horario-semanal-titulo">
+                  Horario semanal
+                </h2>
+                <p className="text-muted small mb-0">{empleadoNombre}</p>
+              </div>
+              <button
+                type="button"
+                className="btn-close"
+                aria-label="Cerrar"
+                onClick={onCerrar}
+              />
             </div>
 
-            {/*muestra las alertas de error si las horas son inválidas y 
-            dibuja el selector de días de la semana*/}
-            <form onSubmit={manejarSubmit}>
+            <form onSubmit={guardarSemana}>
               <div className="modal-body">
-                {errorHora && (
-                  <div className="alert alert-danger py-2 small" role="alert">
-                    {errorHora}
+                <div className="weekly-schedule-guidance">
+                  <i className="bi bi-calendar2-check" aria-hidden="true" />
+                  <span>
+                    Elige el día de descanso y configura cada jornada. Puedes cambiarlo cuando quieras. Se permiten hasta seis días de trabajo por semana.
+                  </span>
+                </div>
+
+                <p className="weekly-schedule-summary" aria-live="polite">
+                  {diaDescanso
+                    ? `${diasLaborales.length} ${diasLaborales.length === 1 ? 'jornada' : 'jornadas'} asignadas · Descanso: ${diaDescanso}`
+                    : 'No hay un día de descanso seleccionado.'}
+                </p>
+
+                <label className="weekly-schedule-rest-picker" htmlFor="dia-descanso-semanal">
+                  <span>Día de descanso semanal</span>
+                  <select
+                    id="dia-descanso-semanal"
+                    className="form-select"
+                    value={diaDescanso}
+                    aria-invalid={!diaDescanso}
+                    onChange={(event) => {
+                      setError('');
+                      setDiaDescanso(event.target.value);
+                    }}
+                  >
+                    <option value="">Selecciona un día de descanso</option>
+                    {DIAS_SEMANA.map((dia) => (
+                      <option key={dia} value={dia}>{dia}</option>
+                    ))}
+                  </select>
+                </label>
+
+                {!diaDescanso && (
+                  <div className="weekly-schedule-rest-warning" id="weekly-schedule-rest-warning" role="alert">
+                    <i className="bi bi-exclamation-triangle-fill" aria-hidden="true" />
+                    <span>
+                      ¡Explotación laboral! Debes asignar al menos un día de descanso semanal para guardar el horario.
+                    </span>
                   </div>
                 )}
 
-                <div className="mb-3">
-                  <label className="form-label">Día de la semana</label>
-                  <select
-                    name="dia_semana"
-                    className="form-select"
-                    value={form.dia_semana}
-                    onChange={manejarCambio}
-                  >
-                    {DIAS_SEMANA.map((dia) => (
-                      <option key={dia} value={dia}>
-                        {dia}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                {error && <div className="alert alert-danger py-2 small" role="alert">{error}</div>}
 
-                {/*muestra las alertas de error si las horas son inválidas y dibuja 
-                el selector de días de la semana*/}
-                <div className="row g-3">
-                  <div className="col-md-6">
-                    <label className="form-label">Hora inicio</label>
-                    <input
-                      type="time"
-                      name="hora_inicio"
-                      className="form-control"
-                      value={form.hora_inicio}
-                      onChange={manejarCambio}
-                      required
-                    />
+                <div className="weekly-schedule-list">
+                  <div className="weekly-schedule-heading" aria-hidden="true">
+                    <span>Día</span>
+                    <span>Jornada</span>
+                    <span>Inicio</span>
+                    <span>Fin</span>
                   </div>
 
-{/*crea el campo para seleccionar la Hora de fin del turno laboral */}
-                <div className="col-md-6">
-                    <label className="form-label">Hora fin</label>
-                    <input
-                      type="time"
-                      name="hora_fin"
-                      className="form-control"
-                      value={form.hora_fin}
-                      onChange={manejarCambio}
-                      required
-                    />
-                  </div>
-                </div>
+                  {DIAS_SEMANA.map((dia) => {
+                    const esDescanso = diaDescanso === dia;
+                    const jornadaActiva = dia !== diaDescanso && semana[dia].trabaja;
+                    const sufijo = dia.toLowerCase();
 
-{/*crea el menú desplegable para definir si el horario está Activo o Inactivo */}
-<div className="mt-3">
-                  <label className="form-label">Estado</label>
-                  <select
-                    name="estado"
-                    className="form-select"
-                    value={form.estado}
-                    onChange={manejarCambio}
-                  >
-                    <option value={1}>Activo</option>
-                    <option value={0}>Inactivo</option>
-                  </select>
+                    return (
+                      <div
+                        className={`weekly-schedule-row ${esDescanso ? 'is-rest-day' : ''}`}
+                        key={dia}
+                      >
+                        <div className="weekly-schedule-day">
+                          <strong>{dia}</strong>
+                          {esDescanso && <span className="weekly-schedule-rest-badge">Descanso</span>}
+                        </div>
+
+                        {esDescanso ? (
+                          <span className="weekly-schedule-toggle weekly-schedule-rest-note">
+                            Día de descanso
+                          </span>
+                        ) : (
+                          <label className="weekly-schedule-toggle" htmlFor={`trabaja-${sufijo}`}>
+                            <input
+                              id={`trabaja-${sufijo}`}
+                              type="checkbox"
+                              checked={jornadaActiva}
+                              onChange={(event) => cambiarJornada(dia, event.target.checked)}
+                            />
+                            <span>Asignar jornada</span>
+                          </label>
+                        )}
+
+                        <label className="weekly-schedule-time" htmlFor={`inicio-${sufijo}`}>
+                          <span>Hora inicio</span>
+                          <input
+                            id={`inicio-${sufijo}`}
+                            type="time"
+                            className="form-control"
+                            value={semana[dia].hora_inicio}
+                            disabled={!jornadaActiva}
+                            required={jornadaActiva}
+                            onChange={(event) => cambiarHora(dia, 'hora_inicio', event.target.value)}
+                          />
+                        </label>
+
+                        <label className="weekly-schedule-time" htmlFor={`fin-${sufijo}`}>
+                          <span>Hora fin</span>
+                          <input
+                            id={`fin-${sufijo}`}
+                            type="time"
+                            className="form-control"
+                            value={semana[dia].hora_fin}
+                            disabled={!jornadaActiva}
+                            required={jornadaActiva}
+                            onChange={(event) => cambiarHora(dia, 'hora_fin', event.target.value)}
+                          />
+                        </label>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
-{/*dibujando la barra inferior de botones (Cancelar y Guardar horario)*/}
-<div className="modal-footer">
+              <div className="modal-footer">
                 <button type="button" className="btn btn-secondary" onClick={onCerrar}>
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="btn text-white"
-                  style={{ backgroundColor: '#8B6F4E' }}
+                  className="btn text-white weekly-schedule-save"
+                  disabled={!diaDescanso}
                 >
-                  Guardar horario
+                  Guardar horario semanal
                 </button>
               </div>
             </form>
@@ -188,6 +265,4 @@ function HorarioFormModal({
   );
 }
 
-
-//exportamos 
 export default HorarioFormModal;

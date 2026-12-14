@@ -1,5 +1,5 @@
 //importamos 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 const FORM_INICIAL = {
   servicio: '',
@@ -31,29 +31,21 @@ function ServicioFormModal({
   empleados = [],
   onGuardar,
   onCerrar,
+  onIrAEmpleados,
 }) {
-  const [form, setForm] = useState(FORM_INICIAL);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    if (!mostrar) return;
-    setError('');
-
-    if (servicioEditar) {
-      setForm({
-        servicio: servicioEditar.servicio || '',
-        precio: servicioEditar.precio ?? '',
-        duracion_min: servicioEditar.duracion_min ?? servicioEditar.duracionMin ?? 60,
-        id_empleado: servicioEditar.id_empleado ?? empleados[0]?.id_empleado ?? '',
-        estado: servicioEditar.estado ?? 1,
-      });
-    } else {
-      setForm({
-        ...FORM_INICIAL,
-        id_empleado: empleados[0]?.id_empleado ?? '',
-      });
+  const [form, setForm] = useState(() => servicioEditar
+    ? {
+      servicio: servicioEditar.servicio || '',
+      precio: servicioEditar.precio ?? '',
+      duracion_min: servicioEditar.duracion_min ?? servicioEditar.duracionMin ?? 60,
+      id_empleado: servicioEditar.id_empleado ?? empleados[0]?.id_empleado ?? '',
+      estado: servicioEditar.estado ?? 1,
     }
-  }, [mostrar, servicioEditar, empleados]);
+    : {
+      ...FORM_INICIAL,
+      id_empleado: empleados[0]?.id_empleado ?? '',
+    });
+  const [error, setError] = useState('');
 
   if (!mostrar) return null;
 
@@ -67,6 +59,11 @@ function ServicioFormModal({
     e.preventDefault();
     const precioNum = Number(form.precio);
     const duracionNum = Number(form.duracion_min);
+
+    if (empleados.length === 0 || form.id_empleado === '') {
+      setError('Primero registra un profesional para poder asignarle el servicio.');
+      return;
+    }
 
     if (!form.servicio.trim()) {
       setError('Ingresa el nombre del servicio.');
@@ -116,14 +113,16 @@ return (
 
                 {/*crea el campo de texto para escribir el Nombre del servicio */}
                 <div className="mb-3">
-                  <label className="form-label">Nombre del servicio</label>
+                  <label className="form-label" htmlFor="servicio-nombre">Nombre del servicio</label>
                   <input
+                    id="servicio-nombre"
                     type="text"
                     name="servicio"
                     className="form-control"
                     placeholder="Ej. Corte y barba, Manicure semipermanente"
                     value={form.servicio}
                     onChange={manejarCambio}
+                    maxLength="100"
                     required
                   />
                 </div>
@@ -132,8 +131,9 @@ return (
 
                 <div className="row g-3 mb-3">
                   <div className="col-md-6">
-                    <label className="form-label">Precio (COP)</label>
+                    <label className="form-label" htmlFor="servicio-precio">Precio (COP)</label>
                     <input
+                      id="servicio-precio"
                       type="number"
                       min="0"
                       step="500"
@@ -148,8 +148,9 @@ return (
                   {/*crea el campo numérico para la Duración en minutos del servicio, ubicado justo a la derecha
                    del campo de precio */}
                    <div className="col-md-6">
-                    <label className="form-label">Duración (minutos)</label>
+                    <label className="form-label" htmlFor="servicio-duracion">Duración (minutos)</label>
                     <input
+                      id="servicio-duracion"
                       type="number"
                       min="10"
                       step="5"
@@ -157,6 +158,7 @@ return (
                       className="form-control"
                       value={form.duracion_min}
                       onChange={manejarCambio}
+                      required
                     />
                   </div>
                 </div>
@@ -164,13 +166,15 @@ return (
 {/*abre el selector condicional para asignar un Especialista al servicio. */}
                     <div className="row g-3">
                   <div className="col-md-7">
-                    <label className="form-label">Especialista asignado</label>
+                    <label className="form-label" htmlFor="servicio-empleado">Especialista asignado</label>
                     {empleados.length > 0 ? (
                       <select
+                        id="servicio-empleado"
                         name="id_empleado"
                         className="form-select"
                         value={form.id_empleado}
                         onChange={manejarCambio}
+                        required
                       >
                         {empleados.map((emp) => (
                           <option key={emp.id_empleado} value={emp.id_empleado}>
@@ -180,16 +184,7 @@ return (
                           </option>
                         ))}
                       </select>
-                    ) : (
-                      <input
-                        type="number"
-                        name="id_empleado"
-                        className="form-control"
-                        placeholder="ID empleado"
-                        value={form.id_empleado}
-                        onChange={manejarCambio}
-                      />
-                    )}
+                    ) : <p className="form-text mb-0">Primero registra un profesional en la sección de empleados.</p>}
                   </div>
 
 {/*completa la última fila del formulario con el menú desplegable
@@ -214,10 +209,16 @@ para el Estado del servicio (Activo o Inactivo)*/}
                 <button type="button" className="btn btn-secondary" onClick={onCerrar}>
                   Cancelar
                 </button>
+                {empleados.length === 0 && (
+                  <button type="button" className="btn btn-outline-secondary" onClick={onIrAEmpleados}>
+                    Ir a empleados
+                  </button>
+                )}
                 <button
                   type="submit"
                   className="btn text-white"
                   style={{ backgroundColor: '#8B6F4E' }}
+                  disabled={empleados.length === 0}
                 >
                   Guardar servicio
                 </button>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../context2/AuthContext';
+import PasswordInput from '../common/PasswordInput';
 
 //define el estado inicial vacío para un formulario de inicio de sesión (Login) o autenticación.
 const FORM_INICIAL = {
@@ -136,9 +137,10 @@ function LoginFormModal({
                 {/*Este bloque crea el campo para ingresar la Contraseña de inicio de sesión,
                  ocultando los caracteres escritos */}
                  <div className="mb-2">
-                  <label className="form-label">Contraseña</label>
-                  <input
-                    type="password"
+                  <label className="form-label" htmlFor="modal-login-password">Contraseña</label>
+                  <PasswordInput
+                    id="modal-login-password"
+                    label="contraseña"
                     name="password"
                     className="form-control"
                     value={form.password}
