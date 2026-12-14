@@ -9,6 +9,8 @@ require("dotenv").config();
 
 // Importamos el router con los endpoints de autenticación (registro, login, perfil)
 const authRoutes = require("./routes/auth.routes");
+const reservaRoutes = require("./routes/reserva.routes");
+const usuariosRoutes = require("./routes/usuarios.routes");
 
 // Creamos la aplicación Express
 const app = express();
@@ -28,6 +30,8 @@ app.get("/", (req, res) => {
 
 // Todas las rutas que empiecen con /api/auth se resuelven en auth.routes.js
 app.use("/api/auth", authRoutes);
+app.use("/api/reservas", reservaRoutes);
+app.use("/api/usuarios", usuariosRoutes);
 
 
 // Middleware para rutas que no existen (404)

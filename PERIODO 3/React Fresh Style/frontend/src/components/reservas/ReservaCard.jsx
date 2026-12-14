@@ -13,6 +13,7 @@ function ReservaCard({
   onCambiarEstado,
   onReprogramar,
   onCancelar,
+  onEliminar,
 }) {
 
 //recibe un objeto llamado reserva y extrae de él los datos más importantes
@@ -105,6 +106,16 @@ return (
                 onClick={() => onReprogramar(reserva)}
               >
                 Reprogramar
+              </button>
+            )}
+
+            {onEliminar && (
+              <button
+                type="button"
+                className="btn btn-danger btn-sm"
+                onClick={() => onEliminar(reserva)}
+              >
+                Eliminar
               </button>
             )}
 
