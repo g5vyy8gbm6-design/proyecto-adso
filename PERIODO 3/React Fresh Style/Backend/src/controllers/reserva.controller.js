@@ -1,6 +1,5 @@
 const pool = require("../config/db");
 
-const DURACION_MINUTOS = 60;
 const INTERVALO_MINUTOS = 30;
 const DIAS_SEMANA = ["Domingo", "Lunes", "Martes", "Miercoles", "Jueves", "Viernes", "Sabado"];
 
@@ -49,7 +48,7 @@ function validarCliente(req, res) {
 
 async function consultarServicioDisponible(db, idServicio) {
     const [servicios] = await db.query(
-        `SELECT s.id_servicio, s.servicio, s.precio, e.id_empleado,
+        `SELECT s.id_servicio, s.servicio, s.precio, s.duracion_min, e.id_empleado,
                 e.nom_empleado, e.ape_empleado, e.id_establecimiento, est.nom_est
          FROM servicio s
          INNER JOIN empleado e ON e.id_empleado = s.id_empleado
@@ -86,6 +85,7 @@ async function obtenerDisponibilidad(req, res) {
         }
 
         const diaSemana = obtenerDiaSemana(fecha);
+        const duracionMinutos = Math.max(10, Number(servicio.duracion_min) || 60);
         const [horarios] = await pool.query(
             `SELECT TIME_FORMAT(hora_inicio, '%H:%i') AS hora_inicio,
                     TIME_FORMAT(hora_fin, '%H:%i') AS hora_fin
@@ -113,8 +113,8 @@ async function obtenerDisponibilidad(req, res) {
             const inicioHorario = minutosDesdeMedianoche(horario.hora_inicio);
             const finHorario = minutosDesdeMedianoche(horario.hora_fin);
 
-            for (let inicio = inicioHorario; inicio + DURACION_MINUTOS <= finHorario; inicio += INTERVALO_MINUTOS) {
-                const fin = inicio + DURACION_MINUTOS;
+            for (let inicio = inicioHorario; inicio + duracionMinutos <= finHorario; inicio += INTERVALO_MINUTOS) {
+                const fin = inicio + duracionMinutos;
                 const ocupado = reservas.some((reserva) => {
                     const inicioOcupado = minutosDesdeMedianoche(reserva.hora_inicio);
                     const finOcupado = minutosDesdeMedianoche(reserva.hora_fin);
@@ -132,7 +132,7 @@ async function obtenerDisponibilidad(req, res) {
 
         return res.json({
             fecha,
-            duracion_minutos: DURACION_MINUTOS,
+            duracion_minutos: duracionMinutos,
             intervalo_minutos: INTERVALO_MINUTOS,
             horas_disponibles: horasDisponibles,
         });
@@ -151,12 +151,9 @@ async function crearReserva(req, res) {
     const inicioMinutos = minutosDesdeMedianoche(horaInicio);
     if (!Number.isInteger(idServicio) || idServicio < 1 ||
         !validarFecha(fecha) || inicioMinutos === null ||
-        inicioMinutos % INTERVALO_MINUTOS !== 0 ||
-        inicioMinutos + DURACION_MINUTOS > 24 * 60) {
+        inicioMinutos % INTERVALO_MINUTOS !== 0) {
         return res.status(400).json({ mensaje: "Los datos de la reserva no son válidos." });
     }
-
-    const horaFin = horaDesdeMinutos(inicioMinutos + DURACION_MINUTOS);
     const diaSemana = obtenerDiaSemana(fecha);
     let conexion;
 
@@ -176,6 +173,11 @@ async function crearReserva(req, res) {
         if (!servicio) {
             throw errorHttp(404, "El servicio no está disponible para reservar.");
         }
+        const duracionMinutos = Math.max(10, Number(servicio.duracion_min) || 60);
+        if (inicioMinutos + duracionMinutos > 24 * 60) {
+            throw errorHttp(400, "Los datos de la reserva no son válidos.");
+        }
+        const horaFin = horaDesdeMinutos(inicioMinutos + duracionMinutos);
 
         const [clientes] = await conexion.query(
             "SELECT id_cliente FROM cliente WHERE id_usuario = ? LIMIT 1",

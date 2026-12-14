@@ -176,6 +176,9 @@ export default function ClienteDashboard() {
                   onError={cambiarImagen}
                 />
                 <span className="business-category">{item.categoria || 'Fresh Style'}</span>
+                {item.plan_suscripcion === 'pro' && (
+                  <span className="business-pro-badge"><i className="bi bi-award-fill" /> Pro</span>
+                )}
               </div>
               <div className="business-card-content">
                 <h3>{item.nom_est}</h3>

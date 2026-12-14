@@ -8,21 +8,15 @@ import Navbar from '../components/common/Navbar';
  * de cada página ("children") en un contenedor fluido con fondo cálido de marca.
  */
 function MainLayout({ children }) {
-
-    //Define la estructura visual general de la aplicación
-    return (
-    <div
-      className="min-vh-100 d-flex flex-column"
-      style={{ backgroundColor: '#FFFBF7' }}
-    >
+  return (
+    <div className="public-shell min-vh-100 d-flex flex-column">
       <Navbar />
 
-      <main className="flex-grow-1 py-4">
+      <main className="site-main flex-grow-1 py-4">
         <div className="container">{children}</div>
       </main>
     </div>
   );
 }
 
-//exportamos
 export default MainLayout;

@@ -20,7 +20,6 @@ const CATEGORIAS = {
  */
 function EstablecimientoCard({ establecimiento, onSeleccionar }) {
   const {
-    id_establecimiento,
     nom_est,
     direccion,
     tel,

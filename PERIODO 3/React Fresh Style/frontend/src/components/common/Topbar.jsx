@@ -29,14 +29,17 @@ function Topbar({ titulo = 'Panel Fresh Style', onToggleSidebar, onCerrarSesion 
           </button>
         )}
 
-        <h1 className="topbar-title">
+        <span className="topbar-title">
           {titulo}
-        </h1>
+        </span>
       </div>
 
       <div className="topbar-account">
         {usuario ? (
           <>
+            <span className="topbar-user-badge" aria-hidden="true">
+              {(usuario.nombre_usuario || usuario.email || 'U').charAt(0).toUpperCase()}
+            </span>
             <div className="topbar-user">
               <div className="topbar-user-name">
                 {usuario.nombre_usuario || usuario.email}

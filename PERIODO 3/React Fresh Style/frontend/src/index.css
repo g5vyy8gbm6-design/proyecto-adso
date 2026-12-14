@@ -1,6 +1,7 @@
 :root {
   font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
   color: #3d3430;
+  color-scheme: light;
   background: #fffbf7;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -8,15 +9,20 @@
   -moz-osx-font-smoothing: grayscale;
   --page: #fffbf7;
   --surface: #ffffff;
+  --surface-soft: #fbf7f3;
   --ink: #3d3430;
   --muted: #827770;
   --primary: #ab907f;
   --primary-dark: #856d5f;
+  --primary-deep: #70594b;
   --accent: #f0e6dc;
+  --accent-strong: #ead9c8;
   --line: #eee6df;
   --success: #47765b;
   --danger: #a64e4e;
-  --shadow: 0 18px 55px rgba(67, 47, 35, 0.09);
+  --shadow-soft: 0 8px 24px rgba(67, 47, 35, 0.06);
+  --shadow: 0 18px 55px rgba(67, 47, 35, 0.1);
+  --shadow-lift: 0 22px 48px rgba(67, 47, 35, 0.12);
 }
 
 * {
@@ -27,8 +33,13 @@ body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
-  background: var(--page);
+  background:
+    radial-gradient(ellipse at 8% 0%, rgba(234, 217, 200, 0.26), transparent 34rem),
+    radial-gradient(ellipse at 94% 24%, rgba(240, 230, 220, 0.3), transparent 30rem),
+    var(--page);
+  background-attachment: fixed;
   color: var(--ink);
+  line-height: 1.5;
 }
 
 button,
@@ -47,11 +58,20 @@ a {
   color: inherit;
 }
 
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid rgba(133, 109, 95, 0.32);
+  outline-offset: 3px;
+}
+
 #root {
   min-height: 100vh;
 }
 
 ::selection {
   color: var(--ink);
-  background: #ead9c8;
+  background: var(--accent-strong);
 }
